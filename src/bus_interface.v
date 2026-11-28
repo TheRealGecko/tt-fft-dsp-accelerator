@@ -24,9 +24,9 @@ module bus_interface (
     output wire [3:0]   peak_bin,
 
     // sample buffer (now wires, no registers behind them)
-    output wire [7:0]   sample_data,
-    output wire [2:0]   wr_addr,
-    output wire         wr_en,
+    output reg  [7:0]   sample_data,
+    output reg  [2:0]   wr_addr,
+    output reg          wr_en,
 
     // result regs
     input  wire [2:0]   peak_bin_index,
@@ -70,9 +70,9 @@ module bus_interface (
     // Write straight into the sample buffer in the wr_rise cycle.
     // wr_ptr only updates at the end of this cycle, so wr_addr is still the
     // old (correct) value when sample_buffer captures at the clock edge.
-    assign sample_data = data_r;
-    assign wr_addr     = wr_ptr;
-    assign wr_en       = sample_wr & ~busy & ~full;
+    // assign sample_data = data_r;
+    // assign wr_addr     = wr_ptr;
+    // assign wr_en       = sample_wr & ~busy & ~full;
 
 
     always @(posedge clk) begin
@@ -96,8 +96,13 @@ module bus_interface (
             start       <= 0;
             wr_ptr      <= 0;
             full        <= 0;
+
+            sample_data <= 0;
+            wr_addr     <= 0;
+            wr_en       <= 0;
         end else begin
             start <= 0;
+            wr_en <= 0;
 
             if (wr_rise && cmd_r) begin
                 case (data_r)
@@ -122,6 +127,9 @@ module bus_interface (
                 if (busy || full) begin
                     overflow <= 1;
                 end else begin
+                    sample_data <= data_r;
+                    wr_addr     <= wr_ptr;
+                    wr_en       <= 1'b1;
                     wr_ptr <= wr_ptr + 1;
                     if (wr_ptr == 3'd7) full <= 1;
                 end
