@@ -83,25 +83,27 @@ module sample_buffer (
     wire [1:0] fft_waddr = (fft_step == FFT_WRITE_1) ? addr_1 : addr_2;
     wire signed [15:0] fft_wdata = (fft_step == FFT_WRITE_1) ? {out_1_real, out_1_imag} : {out_2_real, out_2_imag};
     
+    wire use_fft_write = fft_write && !wr_en;
+    wire [1:0] waddr = wr_en ? wr_addr_rev : fft_waddr;
+    wire signed [7:0] wdata_r = wr_en ? data : fft_wdata[15:8];
+    wire signed [7:0] wdata_i = wr_en ? data : fft_wdata[7:0];
+    wire we_r = (wr_en && !wr_addr_part) || use_fft_write;
+    wire we_i = (wr_en &&  wr_addr_part) || use_fft_write;
+
     genvar k;
     generate
         for (k = 0; k < 4; k = k + 1) begin : g_word
 
-            wire host_hit = wr_en && (wr_addr_rev == k);
-            wire fft_hit  = fft_write && (fft_waddr == k);
+            wire hit = (waddr == k);
 
             always @(posedge clk) begin
-                if (host_hit && !wr_addr_part)
-                    samples[k][15:8] <= data;
-                else if (fft_hit)
-                    samples[k][15:8] <= fft_wdata[15:8];
+                if (we_r && hit)
+                    samples[k][15:8] <= wdata_r;
             end
 
             always @(posedge clk) begin
-                if (host_hit && wr_addr_part)
-                    samples[k][7:0] <= data;
-                else if (fft_hit)
-                    samples[k][7:0] <= fft_wdata[7:0];
+                if (we_i && hit)
+                    samples[k][7:0] <= wdata_i;
             end
 
         end
