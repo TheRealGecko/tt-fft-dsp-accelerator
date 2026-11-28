@@ -37,7 +37,7 @@ module sample_buffer (
     input wire clk,
     input wire rst_n
 );
-    wire _unused = &{odd_r_full[8], odd_i_full[8]};
+    wire _unused = &{interm_result[9:8], odd_r_full[8], odd_i_full[8]};
 
     // Reg for final vals and for x1/x3 complex odd value
     reg signed [7:0] x_real_odd;
