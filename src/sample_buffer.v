@@ -37,7 +37,7 @@ module sample_buffer (
     input wire clk,
     input wire rst_n
 );
-    wire _unused = &{interm1[9:8], interm2[9:8], odd_r_full[8], odd_i_full[8]};
+    wire _unused = &{odd_r_full[8], odd_i_full[8]};
 
     // Reg for final vals and for x1/x3 complex odd value
     reg signed [7:0] x_real_odd;
@@ -93,7 +93,6 @@ module sample_buffer (
     genvar k;
     generate
         for (k = 0; k < 4; k = k + 1) begin : g_word
-
             wire hit = (waddr == k);
 
             always @(posedge clk) begin
@@ -104,8 +103,11 @@ module sample_buffer (
             always @(posedge clk) begin
                 if (we_i && hit)
                     samples[k][7:0] <= wdata_i;
+                else if ((k == 1) && (state == CALC_INTERM1))
+                    samples[k][7:0] <= interm_result[7:0];
+                else if ((k == 3) && (state == CALC_INTERM2))
+                    samples[k][7:0] <= interm_result[7:0];
             end
-
         end
     endgenerate
 
@@ -125,8 +127,8 @@ module sample_buffer (
 
     // Intermediates/helpers for calculating x1 and x3
     reg signed [8:0] even [1:0]; // Complex even part of x1 and x3
-    reg signed [9:0] interm1;
-    reg signed [9:0] interm2;
+    wire signed [7:0] interm1 = $signed(samples[1][7:0]); // Reuse sample 1 space
+    wire signed [7:0] interm2 = $signed(samples[3][7:0]); // Reuse sample 3 space
     wire signed [9:0] interm_input = (state == CALC_INTERM2) ? ($signed({{2{x_imag_odd[7]}}, x_imag_odd}) - $signed({{2{x_real_odd[7]}}, x_real_odd})) : ($signed({{2{x_real_odd[7]}}, x_real_odd}) + $signed({{2{x_imag_odd[7]}}, x_imag_odd}));
     wire signed [9:0] interm_result = mul_sqrt2_over_2_approx(interm_input);
 
@@ -135,8 +137,8 @@ module sample_buffer (
 
     // Calculated x1 and x3
     wire x3_sel = (mag_index == 3'd3);
-    wire signed [7:0] x1_x3_real = x3_sel ? (even[0][7:0] - interm1[7:0]) : (even[0][7:0] + interm1[7:0]);
-    wire signed [7:0] x1_x3_imag = x3_sel ? (-even[1][7:0] + interm2[7:0]) : ( even[1][7:0] + interm2[7:0]);
+    wire signed [7:0] x1_x3_real = x3_sel ? (even[0][7:0] - interm1) : (even[0][7:0] + interm1);
+    wire signed [7:0] x1_x3_imag = x3_sel ? (-even[1][7:0] + interm2) : ( even[1][7:0] + interm2);
 
     always @(posedge clk or negedge rst_n)
     begin  
@@ -188,12 +190,10 @@ module sample_buffer (
                 end
 
                 CALC_INTERM1: begin
-                    interm1 <= interm_result;
                     state <= CALC_INTERM2;
                 end
 
                 CALC_INTERM2: begin
-                    interm2 <= interm_result;
                     state <= EXPAND_X;
                 end
 
