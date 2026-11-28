@@ -60,6 +60,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
   wire       start_fft;
   wire [2:0] mag_index;
   wire expand_ready;
+  wire butterfly_done;
 
   // control <-> butterfly_unit
   wire [1:0] twiddle_index;
@@ -120,6 +121,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
       .flag          (flag),
 
       .expand_ready      (expand_ready),
+      .butterfly_done (butterfly_done),
       .fft_addr_1    (fft_addr_1),
       .fft_addr_2    (fft_addr_2),
       .start_fft     (start_fft),
@@ -156,6 +158,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
       .start_fft  (start_fft),
       .mag_index  (buff_addr),           // shared read address
       .expand_ready   (expand_ready),
+      .butterfly_done (butterfly_done),
 
       .clk        (clk),
       .rst_n      (rst_n)

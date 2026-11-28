@@ -31,6 +31,7 @@ module sample_buffer (
     input wire start_fft,
     input wire [2:0] mag_index,
     output wire expand_ready,
+    output wire butterfly_done,
 
     // Control wires
     input wire clk,
@@ -51,7 +52,15 @@ module sample_buffer (
     localparam [2:0] IDLE   = 3'd5;
     reg [2:0] state;
 
+    // Reg for splitting read/writes of butterfly results between 4 cycles
+    localparam [1:0] FFT_READ_1  = 2'd0;
+    localparam [1:0] FFT_READ_2  = 2'd1;
+    localparam [1:0] FFT_WRITE_1 = 2'd2;
+    localparam [1:0] FFT_WRITE_2 = 2'd3;
+    reg [1:0] fft_step;
+
     assign expand_ready = (state == EXPAND_X);
+    assign butterfly_done = (state == RUN_FFT) && (fft_step == FFT_WRITE_2);
 
     // Sample registers. Only 4 complex numbers needed for 4-point packed FFT
     reg signed [15:0] samples [0:3];
@@ -70,37 +79,31 @@ module sample_buffer (
     wire wr_addr_part = wr_addr[0]; // Whether to write in real or imag
 
     // Host write and butterfly output 1 share one address/data bus
-    wire [1:0] waddr1 = wr_en ? wr_addr_rev : addr_1;
-
-    wire signed [7:0] wdata1_r = wr_en ? data : out_1_real;
-    wire signed [7:0] wdata1_i = wr_en ? data : out_1_imag;
-    wire we1_r = (state == RUN_FFT) | (wr_en & ~wr_addr_part);
-    wire we1_i = (state == RUN_FFT) | (wr_en &  wr_addr_part);
-    wire we2 = (state == RUN_FFT);
-
+    wire fft_write = (state == RUN_FFT) && ((fft_step == FFT_WRITE_1) || (fft_step == FFT_WRITE_2));
+    wire [1:0] fft_waddr = (fft_step == FFT_WRITE_1) ? addr_1 : addr_2;
+    wire signed [15:0] fft_wdata = (fft_step == FFT_WRITE_1) ? {out_1_real, out_1_imag} : {out_2_real, out_2_imag};
+    
     genvar k;
     generate
         for (k = 0; k < 4; k = k + 1) begin : g_word
-            wire hit1_r = we1_r && (waddr1 == k);
-            wire hit1_i = we1_i && (waddr1 == k);
-            // addr_2 is never 0 (always has a '1' bit set), so word 0 has no port-2 write
-            wire hit2 = (k != 0) && we2 && (addr_2 == k);
 
-            always @(posedge clk) 
-            begin
-                if (hit1_r)
-                    samples[k][15:8] <= wdata1_r;
-                else if (hit2)
-                    samples[k][15:8] <= out_2_real;
+            wire host_hit = wr_en && (wr_addr_rev == k);
+            wire fft_hit  = fft_write && (fft_waddr == k);
+
+            always @(posedge clk) begin
+                if (host_hit && !wr_addr_part)
+                    samples[k][15:8] <= data;
+                else if (fft_hit)
+                    samples[k][15:8] <= fft_wdata[15:8];
             end
 
-            always @(posedge clk) 
-            begin
-                if (hit1_i)
-                    samples[k][7:0] <= wdata1_i;
-                else if (hit2)
-                    samples[k][7:0] <= out_2_imag;
+            always @(posedge clk) begin
+                if (host_hit && wr_addr_part)
+                    samples[k][7:0] <= data;
+                else if (fft_hit)
+                    samples[k][7:0] <= fft_wdata[7:0];
             end
+
         end
     endgenerate
 
@@ -109,10 +112,10 @@ module sample_buffer (
     wire [1:0] addr_2 = fft_addr_2;
 
     // Select butterfly unit inputs
-    assign in_1_real = $signed(samples[addr_1][15:8]);
-    assign in_1_imag = $signed(samples[addr_1][7:0]);
-    assign in_2_real = $signed(samples[addr_2][15:8]);
-    assign in_2_imag = $signed(samples[addr_2][7:0]);
+    assign in_1_real = x_real_odd;
+    assign in_1_imag = x_imag_odd;
+    assign in_2_real = even[0][7:0];
+    assign in_2_imag = even[1][7:0];
 
     // Select magnitude block inputs
     assign buff_real = x_real_odd; // Stores complex odd part of x1 and x3, then the x_real value
@@ -141,13 +144,36 @@ module sample_buffer (
         end 
         else
         begin
-            if(!wr_en && start_fft)
-                state <= RUN_FFT;  
-
             case (state)
+                IDLE: begin
+                    if(!wr_en && start_fft) begin
+                        state <= RUN_FFT;  
+                        fft_step <= FFT_READ_1;
+                    end
+                end
                 RUN_FFT: begin
-                    if(addr_1 == 2'b01)
-                        state <= EXPAND_EVEN_ODD;
+                    case (fft_step)
+                        FFT_READ_1: begin
+                            // Reuse registers that aren't currently in use
+                            x_real_odd <= samples[addr_1][15:8];
+                            x_imag_odd <= samples[addr_1][7:0];
+                            fft_step <= FFT_READ_2;
+                        end
+                        FFT_READ_2: begin
+                            even[0][7:0] <= samples[addr_2][15:8];
+                            even[1][7:0] <= samples[addr_2][7:0];
+                            fft_step <= FFT_WRITE_1;
+                        end
+                        FFT_WRITE_1: begin
+                            fft_step <= FFT_WRITE_2;
+                        end
+                        FFT_WRITE_2: begin
+                            if (addr_1 == 2'b01)
+                                state <= EXPAND_EVEN_ODD;
+                            else
+                                fft_step <= FFT_READ_1;
+                        end
+                    endcase
                 end
 
                 EXPAND_EVEN_ODD: begin

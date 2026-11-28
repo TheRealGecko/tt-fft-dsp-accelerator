@@ -9,6 +9,7 @@ module control (
     output reg        flag,
 
     input wire        expand_ready,
+    input wire        butterfly_done,
     output wire [1:0] fft_addr_1,
     output wire [1:0] fft_addr_2,
     output reg        start_fft,
@@ -75,15 +76,17 @@ module control (
                 FFT_START: state <= FFT_RUN;
 
                 FFT_RUN: begin
-                    if (butterfly) begin
-                        butterfly <= 0;
-                        if (stage) begin
-                            state <= AWAIT_FFT_EXPAND_START;
+                    if (butterfly_done) begin
+                        if (butterfly) begin
+                            butterfly <= 0;
+                            if (stage) begin
+                                state <= AWAIT_FFT_EXPAND_START;
+                            end else begin
+                                stage <= 1'b1;
+                            end
                         end else begin
-                            stage <= 1'b1;
+                            butterfly <= 1'b1;
                         end
-                    end else begin
-                        butterfly <= 1'b1;
                     end
                 end
 
