@@ -11,58 +11,22 @@ module butterfly_unit (
     input  signed [7:0] in_1_imag,
     input  signed [7:0] in_2_real,
     input  signed [7:0] in_2_imag,
-    output signed [7:0] out_1_real,
-    output signed [7:0] out_1_imag,
-    output signed [7:0] out_2_real,
-    output signed [7:0] out_2_imag,
 
-    input  wire [1:0] twiddle_index
+    input  wire w2,     // 1: twiddle -j, 0: twiddle 1
+    input  wire sub,    // 0: out_1 = in_1 + W*in_2, 1: out_2 = in_1 - W*in_
+
+    output signed [7:0] out_real,
+    output signed [7:0] out_imag
+
 );
-    // twiddle_index: 00 = 1, 01 = (1-j)*k, 10 = -j, 11 = (-1-j)*k,  k = 23/32 ~ sqrt(2)/2
-    //
-    // With C = in_2_real, D = in_2_imag, T1 = C + D, T2 = D - C:
-    //   01: term1 =  k*T1, term2 =  k*T2
-    //   11: term1 =  k*T2, term2 = -k*T1
-    //
-    // No negators: every "-term" is handled by swapping which of (in_1 + t) and
-    // (in_1 - t) goes to which output on the imaginary side (use_neg).
-    //   10: term2 = -C       -> out_1_imag = in_1_imag - C   (bit-exact vs. old)
-    //   11: term2 = -k*T1    -> out_1_imag = in_1_imag - floor(k*T1)
-    //       (old code was in_1_imag + floor(-k*T1); differs by 1 LSB on this path only)
+    wire signed [7:0] t1 = w2 ? in_2_imag : in_2_real;
+    wire signed [7:0] t2 = w2 ? in_2_real : in_2_imag;
+    wire sub_i = sub ^ w2;
 
-    /*
-        Use a packed 4-point FFT instead of an 8-point FFT since all inputs
-        are real:
-        1. Take 8 real samples
-        2. Pack even-odd pairs into 4 complex nums:
-            - y0 = x0 + jx1
-            - y1 = x2 + jx3
-            - y2 = x4 + jx5
-            - y3 = x6 + jx7
-        3. run 4 point fft
-        4. Separate even and odd samples
-
-        For packed 4-point FFT, only W0 (1) and W2 (-j) are needed 
-    */
-
-    wire use_neg = twiddle_index[1];
-
-    reg signed [7:0] t1, t2;
-    always @(*) begin
-        case (twiddle_index)
-            2'b10:        begin t1 = in_2_imag;  t2 = in_2_real;  end   // t2 sign handled by use_neg
-            default:      begin t1 = in_2_real;  t2 = in_2_imag;  end
-        endcase
-    end
-
-    // real side: always +t1 / -t1
-    assign out_1_real = in_1_real + t1;
-    assign out_2_real = in_1_real - t1;
-
-    // imag side: add/sub computed once, outputs swapped when the term is negated
-    wire signed [7:0] sum_i  = in_1_imag + t2;
-    wire signed [7:0] diff_i = in_1_imag - t2;
-    assign out_1_imag = use_neg ? diff_i : sum_i;
-    assign out_2_imag = use_neg ? sum_i  : diff_i;
+    // one adder each, using carry-in for the subtract
+    wire [8:0] r = {in_1_real, 1'b1} + {t1 ^ {8{sub}},   sub};
+    wire [8:0] i = {in_1_imag, 1'b1} + {t2 ^ {8{sub_i}}, sub_i};
+    assign out_real = r[8:1];
+    assign out_imag = i[8:1];
 
 endmodule

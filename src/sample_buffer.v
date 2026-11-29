@@ -16,21 +16,22 @@ module sample_buffer (
     output signed [7:0] buff_imag,
 
     // Butterfly unit wires
-    input signed [7:0] out_1_real,
-    input signed [7:0] out_1_imag,
-    input signed [7:0] out_2_real,
-    input signed [7:0] out_2_imag, 
+    input signed [7:0] out_real,
+    input signed [7:0] out_imag,
+
     output signed [7:0] in_1_real,  
     output signed [7:0] in_1_imag,
     output signed [7:0] in_2_real,  
     output signed [7:0] in_2_imag, 
+
+    output wire w2,     // 1: twiddle -j, 0: twiddle 1
+    output wire sub,    // 0: out_1 = in_1 + W*in_2, 1: out_2 = in_1 - W*in_
 
     // Control FSM wires 
     input wire start_fft,
     input wire [2:0] mag_index,
     output wire expand_ready,
     output wire butterfly_done,
-    output wire [1:0] twiddle_index,
 
     input wire mag_store_en,
     input wire [7:0] mag_store_data,
@@ -82,7 +83,7 @@ module sample_buffer (
     // Host write, butterfly, intermediate, and magnitude data share one address/data bus
     wire fft_write = (state == RUN_FFT) && fft_cycle[1];
     wire [1:0] fft_waddr = (fft_cycle[1:0] == 2'b10) ? addr_1 : addr_2;
-    wire signed [15:0] fft_wdata = (fft_cycle[1:0] == 2'b10) ? {out_1_real, out_1_imag} : {out_2_real, out_2_imag};
+    wire signed [15:0] fft_wdata = {out_real, out_imag};   
 
     reg mem_wr;
     reg [1:0] mem_waddr;
@@ -198,8 +199,9 @@ module sample_buffer (
         endcase
     end
 
-    // Twiddle index for butterfly
-    assign twiddle_index = (&fft_cycle[3:2]) ? 2'b10 : 2'b00;
+    // Twiddle and select for butterfly
+    assign w2  = &fft_cycle[3:2];
+    assign sub = fft_cycle[0];
 
     // Addresses for butterfly unit inputs
     wire [1:0] addr_1 = {(~fft_cycle[3]) & fft_cycle[2], fft_cycle[3] & fft_cycle[2]};

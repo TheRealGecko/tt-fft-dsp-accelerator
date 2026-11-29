@@ -17,181 +17,180 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
 );
 
 
-  // ------------------------------------------------------------------
-  // Pin mapping
-  // ------------------------------------------------------------------
-  wire wr_strobe = ui_in[0];
-  wire cmd_sel   = ui_in[1];
-  wire rd_strobe = ui_in[2];
+    // ------------------------------------------------------------------
+    // Pin mapping
+    // ------------------------------------------------------------------
+    wire wr_strobe = ui_in[0];
+    wire cmd_sel   = ui_in[1];
+    wire rd_strobe = ui_in[2];
 
-  wire       busy, done, overflow;
-  wire [3:0] peak_bin;
-  wire [7:0] data_out;
+    wire       busy, done, overflow;
+    wire [3:0] peak_bin;
+    wire [7:0] data_out;
 
-  assign uo_out[0]   = busy;
-  assign uo_out[1]   = done;
-  assign uo_out[2]   = overflow;
-  assign uo_out[3]   = 1'b0;
-  assign uo_out[7:4] = peak_bin;
+    assign uo_out[0]   = busy;
+    assign uo_out[1]   = done;
+    assign uo_out[2]   = overflow;
+    assign uo_out[3]   = 1'b0;
+    assign uo_out[7:4] = peak_bin;
 
-  assign uio_out = data_out;
-  assign uio_oe  = {8{rd_strobe}};
+    assign uio_out = data_out;
+    assign uio_oe  = {8{rd_strobe}};
 
-  // ------------------------------------------------------------------
-  // Internal wires
-  // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // Internal wires
+    // ------------------------------------------------------------------
 
-  // bus_interface <-> sample_buffer
-  wire [7:0] sample_data;
-  wire [2:0] wr_addr;
-  wire       wr_en;
-  wire [7:0] stored_magnitude;
+    // bus_interface <-> sample_buffer
+    wire [7:0] sample_data;
+    wire [2:0] wr_addr;
+    wire       wr_en;
+    wire [7:0] stored_magnitude;
 
-  // bus_interface <-> result_reg / mag_block
-  wire [2:0] peak_bin_index;
-  wire [2:0] mag_rd_addr;
+    // bus_interface <-> result_reg / mag_block
+    wire [2:0] peak_bin_index;
+    wire [2:0] mag_rd_addr;
 
-  // bus_interface <-> control
-  wire start;
-  wire flag;
+    // bus_interface <-> control
+    wire start;
+    wire flag;
 
-  // control <-> sample_buffer
-  wire       start_fft;
-  wire [2:0] mag_index;
-  wire expand_ready;
-  wire butterfly_done;
+    // control <-> sample_buffer
+    wire       start_fft;
+    wire [2:0] mag_index;
+    wire expand_ready;
+    wire butterfly_done;
 
-  // control <-> result_reg
-  wire result_init;
-  wire result_wr_en;
+    // control <-> result_reg
+    wire result_init;
+    wire result_wr_en;
 
-  // sample_buffer <-> butterfly_unit
-  wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag;
-  wire signed [7:0] out_1_real, out_1_imag, out_2_real, out_2_imag;
-  wire [1:0] twiddle_index;
+    // sample_buffer <-> butterfly_unit
+    wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag;
+    wire signed [7:0] out_real, out_imag;
+    wire              w2;
+    wire              sub;
 
-  // sample_buffer <-> mag_block
-  wire signed [7:0] buff_real, buff_imag;
+    // sample_buffer <-> mag_block
+    wire signed [7:0] buff_real, buff_imag;
 
-  // mag_block -> result_reg and bus_interface
-  wire [7:0] magnitude;
+    // mag_block -> result_reg and bus_interface
+    wire [7:0] magnitude;
 
-  // Single read port on the sample buffer, shared between the post-FFT
-  // sweep (peak tracking) and host readback.
-  // wire [2:0] buff_addr = busy ? mag_index : mag_rd_addr;
+    // Single read port on the sample buffer, shared between the post-FFT
+    // sweep (peak tracking) and host readback.
+    // wire [2:0] buff_addr = busy ? mag_index : mag_rd_addr;
 
-  // ------------------------------------------------------------------
-  // Module instances
-  // ------------------------------------------------------------------
+    // ------------------------------------------------------------------
+    // Module instances
+    // ------------------------------------------------------------------
 
-  bus_interface u_bus_interface (
-      .clk           (clk),
-      .rst_n         (rst_n),
+    bus_interface u_bus_interface (
+        .clk           (clk),
+        .rst_n         (rst_n),
 
-      .data_in       (uio_in),
-      .data_out      (data_out),
+        .data_in       (uio_in),
+        .data_out      (data_out),
 
-      .wr_strobe     (wr_strobe),
-      .cmd_sel       (cmd_sel),
-      .rd_strobe     (rd_strobe),
+        .wr_strobe     (wr_strobe),
+        .cmd_sel       (cmd_sel),
+        .rd_strobe     (rd_strobe),
 
-      .busy          (busy),
-      .done          (done),
-      .overflow      (overflow),
-      .peak_bin      (peak_bin),
+        .busy          (busy),
+        .done          (done),
+        .overflow      (overflow),
+        .peak_bin      (peak_bin),
 
-      .sample_data   (sample_data),
-      .wr_addr       (wr_addr),
-      .wr_en         (wr_en),
+        .sample_data   (sample_data),
+        .wr_addr       (wr_addr),
+        .wr_en         (wr_en),
 
-      .peak_bin_index(peak_bin_index),
-      .magnitudes    (stored_magnitude), // straight from sample_buffer
-      .mag_rd_addr   (mag_rd_addr),
+        .peak_bin_index(peak_bin_index),
+        .magnitudes    (stored_magnitude), // straight from sample_buffer
+        .mag_rd_addr   (mag_rd_addr),
 
-      .flag          (flag),
-      .start         (start)
-  );
+        .flag          (flag),
+        .start         (start)
+    );
 
-  control u_control (
-      .start         (start),
-      .flag          (flag),
+    control u_control (
+        .start         (start),
+        .flag          (flag),
 
-      .expand_ready      (expand_ready),
-      .butterfly_done (butterfly_done),
-      .start_fft     (start_fft),
-      .mag_index     (mag_index),
+        .expand_ready      (expand_ready),
+        .butterfly_done (butterfly_done),
+        .start_fft     (start_fft),
+        .mag_index     (mag_index),
 
-      .result_init   (result_init),
-      .result_wr_en  (result_wr_en),
+        .result_init   (result_init),
+        .result_wr_en  (result_wr_en),
 
-      .clk           (clk),
-      .rst_n         (rst_n)
-  );
+        .clk           (clk),
+        .rst_n         (rst_n)
+    );
 
-  sample_buffer u_sample_buffer (
-      .wr_en      (wr_en),
-      .data       (sample_data),
-      .wr_addr    (wr_addr),
+    sample_buffer u_sample_buffer (
+        .wr_en      (wr_en),
+        .data       (sample_data),
+        .wr_addr    (wr_addr),
 
-      .buff_real  (buff_real),
-      .buff_imag  (buff_imag),
+        .buff_real  (buff_real),
+        .buff_imag  (buff_imag),
 
-      .out_1_real (out_1_real),
-      .out_1_imag (out_1_imag),
-      .out_2_real (out_2_real),
-      .out_2_imag (out_2_imag),
-      .in_1_real  (in_1_real),
-      .in_1_imag  (in_1_imag),
-      .in_2_real  (in_2_real),
-      .in_2_imag  (in_2_imag),
-      .twiddle_index (twiddle_index),
+        .out_real (out_real),
+        .out_imag (out_imag),
 
-      .start_fft  (start_fft),
-      .mag_index  (mag_index),   
-      .mag_store_en   (result_wr_en),
-      .mag_store_data (magnitude),    
-      .mag_rd_addr (mag_rd_addr),
-      .mag_rd_data (stored_magnitude),
-      .expand_ready   (expand_ready),
-      .butterfly_done (butterfly_done),
+        .in_1_real  (in_1_real),
+        .in_1_imag  (in_1_imag),
+        .in_2_real  (in_2_real),
+        .in_2_imag  (in_2_imag),
+        .w2         (w2),
+        .sub        (sub),
 
-      .clk        (clk),
-      .rst_n      (rst_n)
-  );
+        .start_fft  (start_fft),
+        .mag_index  (mag_index),   
+        .mag_store_en   (result_wr_en),
+        .mag_store_data (magnitude),    
+        .mag_rd_addr (mag_rd_addr),
+        .mag_rd_data (stored_magnitude),
+        .expand_ready   (expand_ready),
+        .butterfly_done (butterfly_done),
 
-  butterfly_unit u_butterfly_unit (
-      .in_1_real     (in_1_real),
-      .in_1_imag     (in_1_imag),
-      .in_2_real     (in_2_real),
-      .in_2_imag     (in_2_imag),
-      .out_1_real    (out_1_real),
-      .out_1_imag    (out_1_imag),
-      .out_2_real    (out_2_real),
-      .out_2_imag    (out_2_imag),
+        .clk        (clk),
+        .rst_n      (rst_n)
+    );
 
-      .twiddle_index (twiddle_index)
-  );
+    butterfly_unit u_butterfly_unit (
+        .in_1_real     (in_1_real),
+        .in_1_imag     (in_1_imag),
+        .in_2_real     (in_2_real),
+        .in_2_imag     (in_2_imag),
+        .out_real    (out_real),
+        .out_imag    (out_imag),
+        .w2          (w2),
+        .sub     (sub)
+    );
 
-  mag_block u_mag_block (
-      .buff_real (buff_real),
-      .buff_imag (buff_imag),
-      .magnitude (magnitude),
-      .clk       (clk)
-  );
-  
-  result_reg u_result_reg (
-      .clk           (clk),
-      .rst_n         (rst_n),
+    mag_block u_mag_block (
+        .buff_real (buff_real),
+        .buff_imag (buff_imag),
+        .magnitude (magnitude),
+        .clk       (clk)
+    );
 
-      .magnitude     (magnitude),
+    result_reg u_result_reg (
+        .clk           (clk),
+        .rst_n         (rst_n),
 
-      .init          (result_init),
-      .wr_en         (result_wr_en),
-      .bin_index     (mag_index),
+        .magnitude     (magnitude),
 
-      .peak_bin_index(peak_bin_index)
-  );
+        .init          (result_init),
+        .wr_en         (result_wr_en),
+        .bin_index     (mag_index),
 
-  wire _unused = &{ena, ui_in[7:3], 1'b0};
+        .peak_bin_index(peak_bin_index)
+    );
 
-endmodule
+    wire _unused = &{ena, ui_in[7:3], 1'b0};
+
+    endmodule
