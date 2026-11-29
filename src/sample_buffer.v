@@ -24,8 +24,8 @@ module sample_buffer (
     output signed [7:0] in_2_real,  
     output signed [7:0] in_2_imag, 
 
-    output wire w2,     // 1: twiddle -j, 0: twiddle 1
-    output wire sub,    // 0: out_1 = in_1 + W*in_2, 1: out_2 = in_1 - W*in_
+    output wire sub_r,
+    output wire sub_i,
 
     // Control FSM wires 
     input wire start_fft,
@@ -44,6 +44,15 @@ module sample_buffer (
 );
     wire _unused = &{interm_result[9:8], odd_r_full[8], odd_i_full[8]};
 
+    wire w2      = &fft_cycle[3:2];   
+    reg         sub_r_q, sub_i_q;  
+
+    always @(posedge clk) begin
+        sub_r_q <= ~fft_cycle[0];
+        sub_i_q <= ~fft_cycle[0] ^ w2;
+    end
+    assign sub_r = sub_r_q;
+    assign sub_i = sub_i_q;
     // Reg for final vals and for x1/x3 complex odd value
     reg signed [7:0] x_real_odd;
     reg signed [7:0] x_imag_odd;
@@ -199,9 +208,7 @@ module sample_buffer (
         endcase
     end
 
-    // Twiddle and select for butterfly
-    assign w2  = &fft_cycle[3:2];
-    assign sub = fft_cycle[0];
+
 
     // Addresses for butterfly unit inputs
     wire [1:0] addr_1 = {(~fft_cycle[3]) & fft_cycle[2], fft_cycle[3] & fft_cycle[2]};
@@ -260,8 +267,8 @@ module sample_buffer (
                             x_imag_odd <= rd_word[7:0];
                         end
                         2'b01: begin
-                            even[0][7:0] <= rd_word[15:8];
-                            even[1][7:0] <= rd_word[7:0];
+                            even[0][7:0] <= w2 ? rd_word[7:0]  : rd_word[15:8];   // t1
+                            even[1][7:0] <= w2 ? rd_word[15:8] : rd_word[7:0];    // t2
                         end
                         2'b10: begin
                             // Write occurs through existing fft_write logic

@@ -68,8 +68,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     // sample_buffer <-> butterfly_unit
     wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag;
     wire signed [7:0] out_real, out_imag;
-    wire              w2;
-    wire              sub;
+    wire sub_r, sub_i;
 
     // sample_buffer <-> mag_block
     wire signed [7:0] buff_real, buff_imag;
@@ -144,8 +143,8 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .in_1_imag  (in_1_imag),
         .in_2_real  (in_2_real),
         .in_2_imag  (in_2_imag),
-        .w2         (w2),
-        .sub        (sub),
+        .sub_r (sub_r),
+        .sub_i (sub_i),
 
         .start_fft  (start_fft),
         .mag_index  (mag_index),   
@@ -167,8 +166,8 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .in_2_imag     (in_2_imag),
         .out_real    (out_real),
         .out_imag    (out_imag),
-        .w2          (w2),
-        .sub     (sub)
+        .sub_r (sub_r),
+        .sub_i (sub_i)
     );
 
     mag_block u_mag_block (
