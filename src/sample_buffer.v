@@ -236,7 +236,7 @@ module sample_buffer (
     wire [1:0]  rd_sel  = fft_cycle[0] ? addr_2 : addr_1;
     wire [15:0] rd_word = samples[rd_sel];
 
-    always @(posedge clk or negedge rst_n)
+    always @(posedge clk)
     begin  
         if(!rst_n) // Reset values
         begin

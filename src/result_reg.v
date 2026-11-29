@@ -35,7 +35,7 @@ module result_reg (
         else if (better) peak_mag <= magnitude;
     end
 
-    always @(posedge clk or negedge rst_n) begin
+    always @(posedge clk) begin
         if (!rst_n)      peak_idx <= 3'd0;
         else if (init)   peak_idx <= 3'd0;
         else if (better) peak_idx <= bin_index;

@@ -49,7 +49,7 @@ module control (
         endcase
     end
 
-    always @(posedge clk or negedge rst_n) begin
+    always @(posedge clk) begin
         if (!rst_n) begin
             state     <= IDLE;
             mag_index <= 3'd0;
