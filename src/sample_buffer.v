@@ -232,6 +232,10 @@ module sample_buffer (
     wire signed [7:0] x1_x3_real = x3_sel ? (even[0][7:0] - interm1) : (even[0][7:0] + interm1);
     wire signed [7:0] x1_x3_imag = x3_sel ? (-even[1][7:0] + interm2) : ( even[1][7:0] + interm2);
 
+    // mux for samples select
+    wire [1:0]  rd_sel  = fft_cycle[0] ? addr_2 : addr_1;
+    wire [15:0] rd_word = samples[rd_sel];
+
     always @(posedge clk or negedge rst_n)
     begin  
         if(!rst_n) // Reset values
@@ -252,12 +256,12 @@ module sample_buffer (
                 RUN_FFT: begin
                     case (fft_cycle[1:0])
                         2'b00: begin
-                            x_real_odd <= samples[addr_1][15:8];
-                            x_imag_odd <= samples[addr_1][7:0];
+                            x_real_odd <= rd_word[15:8];
+                            x_imag_odd <= rd_word[7:0];
                         end
                         2'b01: begin
-                            even[0][7:0] <= samples[addr_2][15:8];
-                            even[1][7:0] <= samples[addr_2][7:0];
+                            even[0][7:0] <= rd_word[15:8];
+                            even[1][7:0] <= rd_word[7:0];
                         end
                         2'b10: begin
                             // Write occurs through existing fft_write logic

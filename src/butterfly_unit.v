@@ -24,8 +24,10 @@ module butterfly_unit (
     wire sub_i = sub ^ w2;
 
     // one adder each, using carry-in for the subtract
+    /* verilator lint_off UNUSEDSIGNAL */
     wire [8:0] r = {in_1_real, 1'b1} + {t1 ^ {8{sub}},   sub};
     wire [8:0] i = {in_1_imag, 1'b1} + {t2 ^ {8{sub_i}}, sub_i};
+    /* verilator lint_on UNUSEDSIGNAL */
     assign out_real = r[8:1];
     assign out_imag = i[8:1];
 
