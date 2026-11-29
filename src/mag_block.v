@@ -14,7 +14,7 @@ module mag_block (
 
     input wire clk
 );
-    wire _unused = mx[7];
+    wire _unused = &{mx[7], mn[1:0]};
 
     wire [7:0] ax, ay;
 
