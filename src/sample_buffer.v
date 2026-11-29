@@ -190,6 +190,7 @@ module sample_buffer (
         if(!rst_n) // Reset values
         begin
             state <= IDLE;
+            fft_cycle <= 0;
         end 
         else
         begin
