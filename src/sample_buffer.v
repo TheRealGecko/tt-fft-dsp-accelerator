@@ -61,6 +61,7 @@ module sample_buffer (
     localparam [1:0] FFT_READ_2  = 2'd1;
     localparam [1:0] FFT_WRITE_1 = 2'd2;
     localparam [1:0] FFT_WRITE_2 = 2'd3;
+    (* fsm_encoding = "binary" *)
     reg [1:0] fft_step;
 
     assign expand_ready = (state == EXPAND_X);
