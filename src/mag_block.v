@@ -26,17 +26,8 @@ module mag_block (
     wire [7:0] mx   = x_gt ? ax : ay;
     wire [6:0] mn   = x_gt ? ay[6:0] : ax[6:0]; // ax and ay max val is 127 -> mn needs 7 bits
 
-    // Pipeline boundry
-    reg [4:0] mn_reg;
-    reg [6:0] mx_reg;
-
-    always @(posedge clk) begin
-        mx_reg <= mx[6:0]; // mx can never exceed 127
-        mn_reg <= mn[6:2];
-    end
-
     // max 127 + 47 = 174, fits in 8 bits
-    wire [7:0] magnitude_next = {1'b0, mx_reg} + {3'b000, mn_reg} + {4'b0000, mn_reg[4:1]};
+    wire [7:0] magnitude_next = {1'b0, mx[6:0]} + {3'b0, mn[6:2]} + {4'b0, mn[6:3]};
 
     always @(posedge clk) begin
         magnitude <= magnitude_next;
