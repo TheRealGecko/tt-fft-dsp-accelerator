@@ -56,16 +56,10 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
   wire flag;
 
   // control <-> sample_buffer
-  wire [1:0] fft_addr_1;
-  wire [1:0] fft_addr_2;
   wire       start_fft;
   wire [2:0] mag_index;
   wire expand_ready;
   wire butterfly_done;
-
-  // control <-> butterfly_unit
-  wire [1:0] twiddle_index;
-
 
   // control <-> result_reg
   wire result_init;
@@ -74,6 +68,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
   // sample_buffer <-> butterfly_unit
   wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag;
   wire signed [7:0] out_1_real, out_1_imag, out_2_real, out_2_imag;
+  wire [1:0] twiddle_index;
 
   // sample_buffer <-> mag_block
   wire signed [7:0] buff_real, buff_imag;
@@ -123,12 +118,8 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
 
       .expand_ready      (expand_ready),
       .butterfly_done (butterfly_done),
-      .fft_addr_1    (fft_addr_1),
-      .fft_addr_2    (fft_addr_2),
       .start_fft     (start_fft),
       .mag_index     (mag_index),
-
-      .twiddle_index (twiddle_index),
 
       .result_init   (result_init),
       .result_wr_en  (result_wr_en),
@@ -153,9 +144,8 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
       .in_1_imag  (in_1_imag),
       .in_2_real  (in_2_real),
       .in_2_imag  (in_2_imag),
+      .twiddle_index (twiddle_index),
 
-      .fft_addr_1 (fft_addr_1),
-      .fft_addr_2 (fft_addr_2),
       .start_fft  (start_fft),
       .mag_index  (mag_index),   
       .mag_store_en   (result_wr_en),

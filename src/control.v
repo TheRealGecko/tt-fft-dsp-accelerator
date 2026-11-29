@@ -10,12 +10,8 @@ module control (
 
     input wire        expand_ready,
     input wire        butterfly_done,
-    output wire [1:0] fft_addr_1,
-    output wire [1:0] fft_addr_2,
     output reg        start_fft,
     output reg  [2:0] mag_index,
-
-    output wire [1:0] twiddle_index,
 
     output reg        result_init,
     output reg        result_wr_en,
@@ -35,10 +31,6 @@ module control (
     reg [2:0] state;
 
     reg mag_wait;
-
-    reg stage;
-    reg butterfly;
-    assign twiddle_index = (stage && butterfly) ? 2'b10 : 2'b00;
 
     always @(*) begin
         flag         = 1'b0;
@@ -60,14 +52,10 @@ module control (
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             state     <= IDLE;
-            stage     <= 0;
-            butterfly <= 0;
             mag_index <= 3'd0;
         end else begin
             case (state)
                 IDLE: begin
-                    stage     <= 0;
-                    butterfly <= 0;
                     mag_wait  <= 0;
                     mag_index <= 3'd0;
                     if (start) state <= FFT_START;
@@ -76,23 +64,12 @@ module control (
                 FFT_START: state <= FFT_RUN;
 
                 FFT_RUN: begin
-                    if (butterfly_done) begin
-                        if (butterfly) begin
-                            butterfly <= 0;
-                            if (stage) begin
-                                state <= AWAIT_FFT_EXPAND_START;
-                            end else begin
-                                stage <= 1'b1;
-                            end
-                        end else begin
-                            butterfly <= 1'b1;
-                        end
-                    end
+                    if (butterfly_done)
+                        state <= AWAIT_FFT_EXPAND_START;
                 end
 
                 AWAIT_FFT_EXPAND_START: begin
                     if(expand_ready) begin
-                        stage     <= 0;
                         mag_index <= 3'd0;
                         state     <= AWAIT_X_CALC;
                     end
@@ -123,8 +100,5 @@ module control (
             endcase
         end
     end
-
-    assign fft_addr_1 = {(~stage) & butterfly, stage  & butterfly};
-    assign fft_addr_2 = {stage | butterfly, (~stage) | butterfly};
     
 endmodule

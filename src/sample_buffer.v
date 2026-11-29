@@ -26,12 +26,12 @@ module sample_buffer (
     output signed [7:0] in_2_imag, 
 
     // Control FSM wires 
-    input wire [1:0] fft_addr_1,
-    input wire [1:0] fft_addr_2,
     input wire start_fft,
     input wire [2:0] mag_index,
     output wire expand_ready,
     output wire butterfly_done,
+    output wire [1:0] twiddle_index,
+
     input wire mag_store_en,
     input wire [7:0] mag_store_data,
     input wire [2:0] mag_rd_addr,
@@ -57,15 +57,11 @@ module sample_buffer (
     reg [2:0] state;
 
     // Reg for splitting read/writes of butterfly results between 4 cycles
-    localparam [1:0] FFT_READ_1  = 2'd0;
-    localparam [1:0] FFT_READ_2  = 2'd1;
-    localparam [1:0] FFT_WRITE_1 = 2'd2;
-    localparam [1:0] FFT_WRITE_2 = 2'd3;
     (* fsm_encoding = "binary" *)
-    reg [1:0] fft_step;
+    reg [3:0] fft_cycle;
 
     assign expand_ready = (state == EXPAND_X);
-    assign butterfly_done = (state == RUN_FFT) && (fft_step == FFT_WRITE_2);
+    assign butterfly_done = (state == RUN_FFT) && (fft_cycle == 4'b1111);
 
     // Sample registers. Only 4 complex numbers needed for 4-point packed FFT
     reg signed [15:0] samples [0:3];
@@ -84,9 +80,9 @@ module sample_buffer (
     wire wr_addr_part = wr_addr[0]; // Whether to write in real or imag
 
     // Host write and butterfly output 1 share one address/data bus
-    wire fft_write = (state == RUN_FFT) && ((fft_step == FFT_WRITE_1) || (fft_step == FFT_WRITE_2));
-    wire [1:0] fft_waddr = (fft_step == FFT_WRITE_1) ? addr_1 : addr_2;
-    wire signed [15:0] fft_wdata = (fft_step == FFT_WRITE_1) ? {out_1_real, out_1_imag} : {out_2_real, out_2_imag};
+    wire fft_write = (state == RUN_FFT) && fft_cycle[1];
+    wire [1:0] fft_waddr = (fft_cycle[1:0] == 2'b10) ? addr_1 : addr_2;
+    wire signed [15:0] fft_wdata = (fft_cycle[1:0] == 2'b10) ? {out_1_real, out_1_imag} : {out_2_real, out_2_imag};
     
     wire use_fft_write = fft_write && !wr_en;
     wire [1:0] waddr = wr_en ? wr_addr_rev : fft_waddr;
@@ -156,9 +152,12 @@ module sample_buffer (
         endcase
     end
 
+    // Twiddle index for butterfly
+    assign twiddle_index = (&fft_cycle[3:2]) ? 2'b10 : 2'b00;
+
     // Addresses for butterfly unit inputs
-    wire [1:0] addr_1 = fft_addr_1;
-    wire [1:0] addr_2 = fft_addr_2;
+    wire [1:0] addr_1 = {(~fft_cycle[3]) & fft_cycle[2], fft_cycle[3] & fft_cycle[2]};
+    wire [1:0] addr_2 = {fft_cycle[3] | fft_cycle[2], (~fft_cycle[3]) | fft_cycle[2]};
 
     // Select butterfly unit inputs
     assign in_1_real = x_real_odd;
@@ -190,7 +189,7 @@ module sample_buffer (
         if(!rst_n) // Reset values
         begin
             state <= IDLE;
-            fft_step <= FFT_READ_1;
+            fft_cycle <= 4'd0;
         end 
         else
         begin
@@ -198,32 +197,32 @@ module sample_buffer (
                 IDLE: begin
                     if(!wr_en && start_fft) begin
                         state <= RUN_FFT;  
-                        fft_step <= FFT_READ_1;
+                        fft_cycle <= 4'd0;
                     end
                 end
+
                 RUN_FFT: begin
-                    case (fft_step)
-                        FFT_READ_1: begin
-                            // Reuse registers that aren't currently in use
+                    case (fft_cycle[1:0])
+                        2'b00: begin
                             x_real_odd <= samples[addr_1][15:8];
                             x_imag_odd <= samples[addr_1][7:0];
-                            fft_step <= FFT_READ_2;
                         end
-                        FFT_READ_2: begin
+                        2'b01: begin
                             even[0][7:0] <= samples[addr_2][15:8];
                             even[1][7:0] <= samples[addr_2][7:0];
-                            fft_step <= FFT_WRITE_1;
                         end
-                        FFT_WRITE_1: begin
-                            fft_step <= FFT_WRITE_2;
+                        2'b10: begin
+                            // Write occurs through existing fft_write logic
                         end
-                        FFT_WRITE_2: begin
-                            if (addr_1 == 2'b01)
+                        2'b11: begin
+                            // Write occurs through existing fft_write logic
+                            if (fft_cycle == 4'hF)
                                 state <= EXPAND_EVEN_ODD;
-                            else
-                                fft_step <= FFT_READ_1;
                         end
                     endcase
+
+                    if (fft_cycle != 4'b1111)
+                        fft_cycle <= fft_cycle + 4'd1;
                 end
 
                 EXPAND_EVEN_ODD: begin
