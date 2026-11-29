@@ -32,6 +32,10 @@ module sample_buffer (
     input wire [2:0] mag_index,
     output wire expand_ready,
     output wire butterfly_done,
+    input wire mag_store_en,
+    input wire [7:0] mag_store_data,
+    input wire [2:0] mag_rd_addr,
+    output reg [7:0] mag_rd_data,
 
     // Control wires
     input wire clk,
@@ -95,11 +99,31 @@ module sample_buffer (
         for (k = 0; k < 4; k = k + 1) begin : g_word
             wire hit = (waddr == k);
 
+            // Higher byte of samples
             always @(posedge clk) begin
                 if (we_r && hit)
                     samples[k][15:8] <= wdata_r;
+                else if (mag_store_en) begin
+                    // Store mag data in samples
+                    case (mag_index)
+                        3'd0:
+                            if (k == 1)
+                                samples[k][15:8] <= mag_store_data;
+                        3'd1:
+                            if (k == 3)
+                                samples[k][15:8] <= mag_store_data;
+                        3'd2:
+                            if (k == 2)
+                                samples[k][15:8] <= mag_store_data;
+                        3'd4:
+                            if (k == 0)
+                                samples[k][15:8] <= mag_store_data;
+                        default: ;
+                    endcase
+                end
             end
 
+            // Lower byte of samples
             always @(posedge clk) begin
                 if (we_i && hit)
                     samples[k][7:0] <= wdata_i;
@@ -107,9 +131,29 @@ module sample_buffer (
                     samples[k][7:0] <= interm_result[7:0];
                 else if ((k == 3) && (state == CALC_INTERM2))
                     samples[k][7:0] <= interm_result[7:0];
+                else if (mag_store_en && (mag_index == 3'd3) && (k == 1))
+                    samples[k][7:0] <= mag_store_data;
             end
         end
     endgenerate
+
+    // Controls which mag to give when requested
+    always @(*) begin
+        case (mag_rd_addr)
+            3'd0:
+                mag_rd_data = samples[1][15:8];
+            3'd1:
+                mag_rd_data = samples[3][15:8];
+            3'd2:
+                mag_rd_data = samples[2][15:8];
+            3'd3:
+                mag_rd_data = samples[1][7:0];
+            3'd4:
+                mag_rd_data = samples[0][15:8];
+            default:
+                mag_rd_data = 8'd0;
+        endcase
+    end
 
     // Addresses for butterfly unit inputs
     wire [1:0] addr_1 = fft_addr_1;

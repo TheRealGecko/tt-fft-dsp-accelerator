@@ -45,6 +45,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
   wire [7:0] sample_data;
   wire [2:0] wr_addr;
   wire       wr_en;
+  wire [7:0] stored_magnitude;
 
   // bus_interface <-> result_reg / mag_block
   wire [2:0] peak_bin_index;
@@ -82,7 +83,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
 
   // Single read port on the sample buffer, shared between the post-FFT
   // sweep (peak tracking) and host readback.
-  wire [2:0] buff_addr = busy ? mag_index : mag_rd_addr;
+  // wire [2:0] buff_addr = busy ? mag_index : mag_rd_addr;
 
   // ------------------------------------------------------------------
   // Module instances
@@ -109,7 +110,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
       .wr_en         (wr_en),
 
       .peak_bin_index(peak_bin_index),
-      .magnitudes    (magnitude),        // straight from mag_block
+      .magnitudes    (stored_magnitude), // straight from sample_buffer
       .mag_rd_addr   (mag_rd_addr),
 
       .flag          (flag),
@@ -156,7 +157,11 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
       .fft_addr_1 (fft_addr_1),
       .fft_addr_2 (fft_addr_2),
       .start_fft  (start_fft),
-      .mag_index  (buff_addr),           // shared read address
+      .mag_index  (mag_index),   
+      .mag_store_en   (result_wr_en),
+      .mag_store_data (magnitude),    
+      .mag_rd_addr (mag_rd_addr),
+      .mag_rd_data (stored_magnitude),
       .expand_ready   (expand_ready),
       .butterfly_done (butterfly_done),
 
