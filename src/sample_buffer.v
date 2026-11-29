@@ -79,57 +79,103 @@ module sample_buffer (
     wire [1:0] wr_addr_rev = {wr_addr[1], wr_addr[2]}; // Which index to write at, reversed
     wire wr_addr_part = wr_addr[0]; // Whether to write in real or imag
 
-    // Host write and butterfly output 1 share one address/data bus
+    // Host write, butterfly, intermediate, and magnitude data share one address/data bus
     wire fft_write = (state == RUN_FFT) && fft_cycle[1];
     wire [1:0] fft_waddr = (fft_cycle[1:0] == 2'b10) ? addr_1 : addr_2;
     wire signed [15:0] fft_wdata = (fft_cycle[1:0] == 2'b10) ? {out_1_real, out_1_imag} : {out_2_real, out_2_imag};
-    
-    wire use_fft_write = fft_write && !wr_en;
-    wire [1:0] waddr = wr_en ? wr_addr_rev : fft_waddr;
-    wire signed [7:0] wdata_r = wr_en ? data : fft_wdata[15:8];
-    wire signed [7:0] wdata_i = wr_en ? data : fft_wdata[7:0];
-    wire we_r = (wr_en && !wr_addr_part) || use_fft_write;
-    wire we_i = (wr_en &&  wr_addr_part) || use_fft_write;
+
+    reg mem_wr;
+    reg [1:0] mem_waddr;
+    reg [1:0] mem_wmask;
+    reg signed [15:0] mem_wdata;
+
+    always @(*) begin
+        mem_wr = 1'b0;
+        mem_waddr = 2'd0;
+        mem_wmask = 2'b00;
+        mem_wdata = 16'd0;
+
+        if (wr_en) begin
+            mem_wr = 1'b1;
+            mem_waddr = wr_addr_rev;
+            if (!wr_addr_part) begin
+                mem_wmask = 2'b10;
+                mem_wdata[15:8] = data;
+            end
+            else begin
+                mem_wmask = 2'b01;
+                mem_wdata[7:0] = data;
+            end
+        end
+        else if (fft_write) begin
+            mem_wr = 1'b1;
+            mem_waddr = fft_waddr;
+            mem_wmask = 2'b11;
+            mem_wdata = fft_wdata;
+        end
+        else if (state == CALC_INTERM1) begin
+            mem_wr = 1'b1;
+            mem_waddr = 2'd1;
+            mem_wmask = 2'b01;
+            mem_wdata[7:0] = interm_result[7:0];
+        end
+        else if (state == CALC_INTERM2) begin
+            mem_wr = 1'b1;
+            mem_waddr = 2'd3;
+            mem_wmask = 2'b01;
+            mem_wdata[7:0] = interm_result[7:0];
+        end
+        else if (mag_store_en) begin
+            mem_wr = 1'b1;
+            case (mag_index)
+                3'd0: begin
+                    mem_waddr = 2'd1;
+                    mem_wmask = 2'b10;
+                    mem_wdata[15:8] = mag_store_data;
+                end
+                3'd1: begin
+                    mem_waddr = 2'd3;
+                    mem_wmask = 2'b10;
+                    mem_wdata[15:8] = mag_store_data;
+                end
+                3'd2: begin
+                    mem_waddr = 2'd2;
+                    mem_wmask = 2'b10;
+                    mem_wdata[15:8] = mag_store_data;
+                end
+                3'd3: begin
+                    mem_waddr = 2'd1;
+                    mem_wmask = 2'b01;
+                    mem_wdata[7:0] = mag_store_data;
+                end
+                3'd4: begin
+                    mem_waddr = 2'd0;
+                    mem_wmask = 2'b10;
+                    mem_wdata[15:8] = mag_store_data;
+                end
+                default: begin
+                    mem_wr = 1'b0;
+                    mem_wmask = 2'b00;
+                end
+            endcase
+        end
+    end
 
     genvar k;
     generate
         for (k = 0; k < 4; k = k + 1) begin : g_word
-            wire hit = (waddr == k);
+            wire hit = (mem_waddr == k);
 
             // Higher byte of samples
             always @(posedge clk) begin
-                if (we_r && hit)
-                    samples[k][15:8] <= wdata_r;
-                else if (mag_store_en) begin
-                    // Store mag data in samples
-                    case (mag_index)
-                        3'd0:
-                            if (k == 1)
-                                samples[k][15:8] <= mag_store_data;
-                        3'd1:
-                            if (k == 3)
-                                samples[k][15:8] <= mag_store_data;
-                        3'd2:
-                            if (k == 2)
-                                samples[k][15:8] <= mag_store_data;
-                        3'd4:
-                            if (k == 0)
-                                samples[k][15:8] <= mag_store_data;
-                        default: ;
-                    endcase
-                end
+                if (mem_wr && hit && mem_wmask[1])
+                    samples[k][15:8] <= mem_wdata[15:8];
             end
 
             // Lower byte of samples
             always @(posedge clk) begin
-                if (we_i && hit)
-                    samples[k][7:0] <= wdata_i;
-                else if ((k == 1) && (state == CALC_INTERM1))
-                    samples[k][7:0] <= interm_result[7:0];
-                else if ((k == 3) && (state == CALC_INTERM2))
-                    samples[k][7:0] <= interm_result[7:0];
-                else if (mag_store_en && (mag_index == 3'd3) && (k == 1))
-                    samples[k][7:0] <= mag_store_data;
+                if (mem_wr && hit && mem_wmask[0])
+                    samples[k][7:0] <= mem_wdata[7:0];
             end
         end
     endgenerate
