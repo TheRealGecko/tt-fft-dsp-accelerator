@@ -46,7 +46,6 @@ async def setup(dut):
     dut.cmd_sel.value = 0
     dut.wr_strobe.value = 0
     dut.rd_strobe.value = 0
-    dut.peak_bin_index.value = 0
     dut.magnitudes.value = 0
     dut.flag.value = 0
     await cycles(dut, 5)
@@ -224,13 +223,11 @@ async def test_data_may_change_when_strobe_drops(dut):
 
 
 @cocotb.test()
-async def test_data_out_passthrough_and_peak_bin(dut):
+async def test_data_out_reads_magnitude(dut):
     await setup(dut)
     dut.magnitudes.value = 0x3C
-    dut.peak_bin_index.value = 5
-    await cycles(dut, 1)
+    await pi_rd_pulse(dut)
     assert get(dut.data_out) == 0x3C
-    assert get(dut.peak_bin) == 5
 
 
 @cocotb.test()

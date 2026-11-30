@@ -25,9 +25,11 @@ async def reset_sys(dut):
     await ClockCycles(dut.clk, 3)
     dut.rst_n.value = 1
 
+
 async def cycles(dut, n):
     for _ in range(n):
         await FallingEdge(dut.clk)
+
 
 async def pi_write(dut, is_cmd, val, strobe_clks=4, settle=8):
     # Set command/sample select
@@ -50,12 +52,20 @@ async def pi_write(dut, is_cmd, val, strobe_clks=4, settle=8):
     dut.ui_in.value = int(dut.ui_in.value) & ~0b001
     await cycles(dut, settle)
 
-async def pi_rd_pulse(dut, strobe_clks=4, gap=8):
+
+async def pi_read_byte(dut, strobe_clks=4, gap=8):
     dut.ui_in.value = int(dut.ui_in.value) | 0b100
+
     await cycles(dut, strobe_clks)
+
+    await Timer(1, "ns")
+    value = int(dut.uio_out.value)
 
     dut.ui_in.value = int(dut.ui_in.value) & ~0b100
     await cycles(dut, gap)
+
+    return value
+
 
 async def run_fft(dut, samples):
     # Write values to bus interface
@@ -79,10 +89,12 @@ async def run_fft(dut, samples):
     assert dut.uo_out.value[0] == 0
     assert dut.uo_out.value[2] == 0
 
-    # Get peak bin
-    peak_bin = (int(dut.uo_out.value) >> 4) & 0xF
+    # Get magnitudes
+    magnitudes = []
+    for _ in range(5):
+        magnitudes.append(await pi_read_byte(dut))
 
-    return peak_bin
+    return magnitudes
 
 
 def wrap8(value):
@@ -231,7 +243,7 @@ def calculate_mags(inputs):
         mx = max(ax, ay)
         mn = min(ax, ay)
 
-        magnitudes[i] = mx + ((3 * mn) >> 3)
+        magnitudes[i] = mx + (mn >> 2) + (mn >> 3)
 
     return magnitudes
 
@@ -304,19 +316,16 @@ def mag_sample(dut):
 
 
 async def samples_test(dut, samples):
-    peak_bin_rtl = await run_fft(dut, samples)
+    rtl_magnitudes = await run_fft(dut, samples)
 
-    if peak_bin_rtl == -1:
-        dut._log.info("Timed out")
-        return
+    assert rtl_magnitudes is not None, "FFT timed out"
 
     # Check if peak bin from RTL matches with simulated FFT and magnitude results
     data = calculate_8_point_fft(samples)
-    magnitudes_sim = calculate_mags(data)
-    peak_bin_sim = calculate_peak_bin(magnitudes_sim)
+    sim_magnitudes = calculate_mags(data)
 
-    assert peak_bin_rtl == peak_bin_sim, (
-        f"RTL peak bin={peak_bin_rtl}, expected={peak_bin_sim}"
+    assert rtl_magnitudes == sim_magnitudes, (
+        f"RTL magnitudes={rtl_magnitudes}, expected={sim_magnitudes}"
     )
 
 
