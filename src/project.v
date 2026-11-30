@@ -33,7 +33,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     assign uo_out[2]   = overflow;
     assign uo_out[3]   = 1'b0;
     // assign uo_out[7:4] = peak_bin;
-
+    assign uo_out[7:4] = 4'b0;  // replace peak_bin
     assign uio_out = data_out;
     assign uio_oe  = {8{rd_strobe}};
 
@@ -190,6 +190,6 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     //     .peak_bin_index(peak_bin_index)
     // );
 
-    wire _unused = &{ena, ui_in[7:3], uo_out[7:4], 1'b0};
+    wire _unused = &{ena, ui_in[7:3], 1'b0};
 
     endmodule
