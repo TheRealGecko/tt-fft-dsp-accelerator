@@ -195,11 +195,11 @@ module sample_buffer (
         case (mag_rd_addr)
             3'd0:
                 mag_rd_data = samples[1][15:8];
-            3'd1:
+            3'd1, 3'd7:
                 mag_rd_data = samples[3][15:8];
-            3'd2:
+            3'd2, 3'd6:
                 mag_rd_data = samples[2][15:8];
-            3'd3:
+            3'd3, 3'd5:
                 mag_rd_data = samples[1][7:0];
             3'd4:
                 mag_rd_data = samples[0][15:8];

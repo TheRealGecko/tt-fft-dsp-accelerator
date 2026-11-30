@@ -54,6 +54,7 @@ module bus_interface (
     // around the strobe, so only the strobes need the full 2-FF sync.
     reg [7:0] data_r;
     reg       cmd_r;
+    reg [7:0] read_r;
 
     // wr_sync[0] sees the strobe at clock edge t. data_r/cmd_r are also
     // captured at edge t, and again at t+1. wr_rise is true in the cycle
@@ -68,7 +69,7 @@ module bus_interface (
     wire sample_wr = wr_rise & ~cmd_r;
 
     //assign peak_bin    = {1'b0, peak_bin_index};
-    assign data_out    = data_r;
+    assign data_out    = read_r;
 
     assign sample_data = data_r;
     assign wr_addr     = wr_ptr;
@@ -78,10 +79,10 @@ module bus_interface (
         wr_sync <= {wr_sync[1:0], wr_strobe};
         rd_sync <= {rd_sync[1:0], rd_strobe};
 
+        data_r <= data_in;
+
         if (rd_rise)
-            data_r <= magnitudes;
-        else if (!wr_rise)
-            data_r <= data_in;
+            read_r <= magnitudes;
 
         cmd_r <= cmd_sel;
     end
