@@ -25,14 +25,14 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     wire rd_strobe = ui_in[2];
 
     wire       busy, done, overflow;
-    wire [3:0] peak_bin;
+    // wire [3:0] peak_bin;
     wire [7:0] data_out;
 
     assign uo_out[0]   = busy;
     assign uo_out[1]   = done;
     assign uo_out[2]   = overflow;
     assign uo_out[3]   = 1'b0;
-    assign uo_out[7:4] = peak_bin;
+    // assign uo_out[7:4] = peak_bin;
 
     assign uio_out = data_out;
     assign uio_oe  = {8{rd_strobe}};
@@ -48,7 +48,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     wire [7:0] stored_magnitude;
 
     // bus_interface <-> result_reg / mag_block
-    wire [2:0] peak_bin_index;
+    // wire [2:0] peak_bin_index;
     wire [2:0] mag_rd_addr;
 
     // bus_interface <-> control
@@ -60,10 +60,10 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     wire [2:0] mag_index;
     wire expand_ready;
     wire butterfly_done;
+    wire result_wr_en;
 
     // control <-> result_reg
-    wire result_init;
-    wire result_wr_en;
+    // wire result_init;
 
     // sample_buffer <-> butterfly_unit
     wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag;
@@ -98,13 +98,13 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .busy          (busy),
         .done          (done),
         .overflow      (overflow),
-        .peak_bin      (peak_bin),
+        //.peak_bin      (peak_bin),
 
         .sample_data   (sample_data),
         .wr_addr       (wr_addr),
         .wr_en         (wr_en),
 
-        .peak_bin_index(peak_bin_index),
+        //.peak_bin_index(peak_bin_index),
         .magnitudes    (stored_magnitude), // straight from sample_buffer
         .mag_rd_addr   (mag_rd_addr),
 
@@ -121,7 +121,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .start_fft     (start_fft),
         .mag_index     (mag_index),
 
-        .result_init   (result_init),
+        // .result_init   (result_init),
         .result_wr_en  (result_wr_en),
 
         .clk           (clk),
@@ -177,19 +177,19 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .clk       (clk)
     );
 
-    result_reg u_result_reg (
-        .clk           (clk),
-        .rst_n         (rst_n),
+    // result_reg u_result_reg (
+    //     .clk           (clk),
+    //     .rst_n         (rst_n),
 
-        .magnitude     (magnitude),
+    //     .magnitude     (magnitude),
 
-        .init          (result_init),
-        .wr_en         (result_wr_en),
-        .bin_index     (mag_index),
+    //     .init          (result_init),
+    //     .wr_en         (result_wr_en),
+    //     .bin_index     (mag_index),
 
-        .peak_bin_index(peak_bin_index)
-    );
+    //     .peak_bin_index(peak_bin_index)
+    // );
 
-    wire _unused = &{ena, ui_in[7:3], 1'b0};
+    wire _unused = &{ena, ui_in[7:3], uo_out[7:4], 1'b0};
 
     endmodule

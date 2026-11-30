@@ -13,7 +13,7 @@ module control (
     output reg        start_fft,
     output reg  [2:0] mag_index,
 
-    output reg        result_init,
+    // output reg        result_init,
     output reg        result_wr_en,
 
     input  wire       clk,
@@ -35,13 +35,13 @@ module control (
     always @(*) begin
         flag         = 1'b0;
         start_fft    = 1'b0;
-        result_init  = 1'b0;
+        // result_init  = 1'b0;
         result_wr_en = 1'b0;
 
         case (state)
             FFT_START: begin
                 start_fft   = 1'b1;
-                result_init = 1'b1;
+                // result_init = 1'b1;
             end
             MAG_SWEEP: if(mag_wait) result_wr_en = 1'b1;   // magnitude is valid for mag_index now
             DONE:      flag         = 1'b1;

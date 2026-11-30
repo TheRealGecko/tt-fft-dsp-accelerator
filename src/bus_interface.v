@@ -21,17 +21,20 @@ module bus_interface (
     output reg          busy,
     output reg          done,
     output reg          overflow,
-    output wire [3:0]   peak_bin,
+    // output wire [3:0]   peak_bin,
 
     // sample buffer (now wires, no registers behind them)
     output wire  [7:0]   sample_data,
     output wire  [2:0]   wr_addr,
     output reg          wr_en,
+    output reg  [2:0]   mag_rd_addr,
 
     // result regs
-    input  wire [2:0]   peak_bin_index,
+    //input  wire [2:0]   peak_bin_index,
+
+
+    // mag block
     input  wire [7:0]   magnitudes,
-    output reg  [2:0]   mag_rd_addr,
 
     // control
     input  wire         flag,
@@ -64,7 +67,7 @@ module bus_interface (
 
     wire sample_wr = wr_rise & ~cmd_r;
 
-    assign peak_bin    = {1'b0, peak_bin_index};
+    //assign peak_bin    = {1'b0, peak_bin_index};
     assign data_out    = data_r;
 
     assign sample_data = data_r;
