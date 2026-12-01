@@ -11,7 +11,7 @@ You can also include images in this folder and reference them in the markdown. E
 
 8-point FFT DSP accelerator for processing accelerometer data. Eight real, signed, 8-bit samples in Q3.5 format are written one at a time via a parallel bus interface.
 The eight samples are packed into four complex values and processed using a 4-point FFT. The resulting four complex FFT outputs are then expanded into the five unique frequency bins of the original 8-point FFT.
-The magnitude of each frequency bin is then approximated and stored. Once processing is complete, the five magnitudes are read back one at a time through the parallel bus interface.
+The magnitude of each frequency bin is then approximated and stored. Once processing is complete, the magnitudes are read back one at a time through the parallel bus interface.
 
 ### Specifications
 - **Clock Frequency:** 40 MHz
