@@ -25,8 +25,8 @@ module sample_buffer (
     output signed [7:0] in_1_imag,
     output signed [7:0] in_2_real,  
     output signed [7:0] in_2_imag, 
-    output wire         sub_r,
-    output wire         sub_i,
+    output wire         butterfly_phase,
+    output wire         twiddle_swap,
 
     // Control FSM wires 
     input wire          start_fft,
@@ -57,8 +57,6 @@ module sample_buffer (
 
     (* fsm_encoding = "binary" *)
     reg [3:0] fft_cycle; // Reg for splitting read/writes of butterfly results between 4 cycles
-
-    reg sub_real_reg, sub_imag_reg; 
 
     reg signed [7:0] fft_bin_real, fft_bin_imag;
 
@@ -226,16 +224,8 @@ module sample_buffer (
     // ------------------------------------------------------------------
     // FFT Datapath
     // ------------------------------------------------------------------
-    wire w2      = &fft_cycle[3:2]; 
-
-    // sub_r and sub_i tell butterfly whether to add or subtract the 2nd input for fft
-    always @(posedge clk) begin
-        sub_real_reg <= ~fft_cycle[0];
-        sub_imag_reg <= ~fft_cycle[0] ^ w2;
-    end
-
-    assign sub_r = sub_real_reg;
-    assign sub_i = sub_imag_reg;
+    assign butterfly_phase = fft_cycle[0];    // Whether to add or subtract in butterfly
+    assign twiddle_swap    = &fft_cycle[3:2]; // Swap real/imag components of 2nd operand if in cycle 11xx
 
     // Select butterfly unit inputs
     assign in_1_real = fft_bin_real;
@@ -304,8 +294,8 @@ module sample_buffer (
                             fft_bin_imag <= sample_rd_word[7:0];
                         end
                         2'b01: begin
-                            even_part[0][7:0] <= w2 ? sample_rd_word[7:0]  : sample_rd_word[15:8];   // t1
-                            even_part[1][7:0] <= w2 ? sample_rd_word[15:8] : sample_rd_word[7:0];    // t2
+                            even_part[0][7:0] <= sample_rd_word[15:8]; // Stores 2nd complex operand
+                            even_part[1][7:0] <= sample_rd_word[7:0];  // Stores 2nd complex operand
                         end
                         2'b10: begin
                             // Write occurs through existing fft_write logic

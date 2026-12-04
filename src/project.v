@@ -59,7 +59,7 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     // sample_buffer <-> butterfly_unit
     wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag; // Butterfly inputs
     wire signed [7:0] out_real, out_imag;                         // Butterfly output
-    wire              sub_r, sub_i;                               // Whether to perform subtraction during butterfly
+    wire              butterfly_phase, twiddle_swap;              // Which butterfly to perform
 
     // sample_buffer <-> mag_block
     wire signed [7:0] buff_real, buff_imag;                       // Result to compute magnitude of
@@ -122,12 +122,12 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .out_real (out_real),
         .out_imag (out_imag),
 
-        .in_1_real  (in_1_real),
-        .in_1_imag  (in_1_imag),
-        .in_2_real  (in_2_real),
-        .in_2_imag  (in_2_imag),
-        .sub_r (sub_r),
-        .sub_i (sub_i),
+        .in_1_real       (in_1_real),
+        .in_1_imag       (in_1_imag),
+        .in_2_real       (in_2_real),
+        .in_2_imag       (in_2_imag),
+        .butterfly_phase (butterfly_phase),
+        .twiddle_swap    (twiddle_swap),
 
         .start_fft      (start_fft),
         .mag_index      (mag_index),   
@@ -144,14 +144,16 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     );
 
     butterfly_unit u_butterfly_unit (
-        .in_1_real     (in_1_real),
-        .in_1_imag     (in_1_imag),
-        .in_2_real     (in_2_real),
-        .in_2_imag     (in_2_imag),
-        .out_real    (out_real),
-        .out_imag    (out_imag),
-        .sub_r (sub_r),
-        .sub_i (sub_i)
+        .in_1_real       (in_1_real),
+        .in_1_imag       (in_1_imag),
+        .in_2_real       (in_2_real),
+        .in_2_imag       (in_2_imag),
+        .out_real        (out_real),
+        .out_imag        (out_imag),
+        .butterfly_phase (butterfly_phase),
+        .twiddle_swap    (twiddle_swap),
+
+        .clk             (clk)
     );
 
     mag_block u_mag_block (
