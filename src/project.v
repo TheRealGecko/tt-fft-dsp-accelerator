@@ -15,8 +15,6 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     input  wire       clk,
     input  wire       rst_n
 );
-
-
     // ------------------------------------------------------------------
     // Pin mapping
     // ------------------------------------------------------------------
@@ -25,60 +23,48 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
     wire rd_strobe = ui_in[2];
 
     wire       busy, done, overflow;
-    // wire [3:0] peak_bin;
     wire [7:0] data_out;
 
     assign uo_out[0]   = busy;
     assign uo_out[1]   = done;
     assign uo_out[2]   = overflow;
     assign uo_out[3]   = 1'b0;
-    // assign uo_out[7:4] = peak_bin;
-    assign uo_out[7:4] = 4'b0;  // replace peak_bin
-    assign uio_out = data_out;
-    assign uio_oe  = {8{rd_strobe}};
+    assign uo_out[7:4] = 4'b0;
+    assign uio_out     = data_out;
+    assign uio_oe      = {8{rd_strobe}};
+
 
     // ------------------------------------------------------------------
     // Internal wires
     // ------------------------------------------------------------------
 
     // bus_interface <-> sample_buffer
-    wire [7:0] sample_data;
-    wire [2:0] wr_addr;
-    wire       wr_en;
-    wire [7:0] stored_magnitude;
-
-    // bus_interface <-> result_reg / mag_block
-    // wire [2:0] peak_bin_index;
-    wire [2:0] mag_rd_addr;
+    wire [7:0] sample_data;         // Sample data
+    wire [2:0] wr_addr;             // Address to write sample data
+    wire       wr_en;               // Write ena for sample Data
+    wire [7:0] mag_rd_data;         // Magnitude data
+    wire [2:0] mag_rd_addr;         // Address of magnitude to retrieve
 
     // bus_interface <-> control
-    wire start;
-    wire flag;
+    wire start;                     // Signals to control that CMD_START received from Raspberry Pi
+    wire flag;                      // Signals to bus that magnitudes are ready
 
     // control <-> sample_buffer
-    wire       start_fft;
-    wire [2:0] mag_index;
-    wire expand_ready;
-    wire butterfly_done;
-    wire result_wr_en;
-
-    // control <-> result_reg
-    // wire result_init;
+    wire       start_fft;           // Signals Sample Buff to start FFT
+    wire       expand_ready;        // Signals to control that 8-point FFT results ready to be retrieved
+    wire       butterfly_done;      // Signals to control that system is on the final stage of 4-point FFT
+    wire [2:0] mag_index;           // Tells Sample Buff which FFT result to calculate and store magnitude of
+    wire       mag_store_en;        // Ena signal from control for storing magnitude
 
     // sample_buffer <-> butterfly_unit
-    wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag;
-    wire signed [7:0] out_real, out_imag;
-    wire sub_r, sub_i;
+    wire signed [7:0] in_1_real, in_1_imag, in_2_real, in_2_imag; // Butterfly inputs
+    wire signed [7:0] out_real, out_imag;                         // Butterfly output
+    wire              sub_r, sub_i;                               // Whether to perform subtraction during butterfly
 
     // sample_buffer <-> mag_block
-    wire signed [7:0] buff_real, buff_imag;
+    wire signed [7:0] buff_real, buff_imag;                       // Result to compute magnitude of
+    wire        [7:0] magnitude;                                  // Magnitude of inputed buffer
 
-    // mag_block -> result_reg and bus_interface
-    wire [7:0] magnitude;
-
-    // Single read port on the sample buffer, shared between the post-FFT
-    // sweep (peak tracking) and host readback.
-    // wire [2:0] buff_addr = busy ? mag_index : mag_rd_addr;
 
     // ------------------------------------------------------------------
     // Module instances
@@ -98,14 +84,12 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .busy          (busy),
         .done          (done),
         .overflow      (overflow),
-        //.peak_bin      (peak_bin),
 
         .sample_data   (sample_data),
         .wr_addr       (wr_addr),
         .wr_en         (wr_en),
 
-        //.peak_bin_index(peak_bin_index),
-        .magnitudes    (stored_magnitude), // straight from sample_buffer
+        .magnitudes    (mag_rd_data),
         .mag_rd_addr   (mag_rd_addr),
 
         .flag          (flag),
@@ -116,13 +100,12 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .start         (start),
         .flag          (flag),
 
-        .expand_ready      (expand_ready),
+        .start_fft      (start_fft),
+        .expand_ready   (expand_ready),
         .butterfly_done (butterfly_done),
-        .start_fft     (start_fft),
-        .mag_index     (mag_index),
+        .mag_index      (mag_index),
 
-        // .result_init   (result_init),
-        .result_wr_en  (result_wr_en),
+        .mag_store_en  (mag_store_en),
 
         .clk           (clk),
         .rst_n         (rst_n)
@@ -146,14 +129,15 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .sub_r (sub_r),
         .sub_i (sub_i),
 
-        .start_fft  (start_fft),
-        .mag_index  (mag_index),   
-        .mag_store_en   (result_wr_en),
-        .mag_store_data (magnitude),    
-        .mag_rd_addr (mag_rd_addr),
-        .mag_rd_data (stored_magnitude),
+        .start_fft      (start_fft),
+        .mag_index      (mag_index),   
+        .mag_store_en   (mag_store_en),
         .expand_ready   (expand_ready),
         .butterfly_done (butterfly_done),
+
+        .magnitude      (magnitude),    
+        .mag_rd_addr    (mag_rd_addr),
+        .mag_rd_data    (mag_rd_data),
 
         .clk        (clk),
         .rst_n      (rst_n)
@@ -174,21 +158,9 @@ module tt_um_fft_dsp_accelerator_eva_fatma (
         .buff_real (buff_real),
         .buff_imag (buff_imag),
         .magnitude (magnitude),
+        
         .clk       (clk)
     );
-
-    // result_reg u_result_reg (
-    //     .clk           (clk),
-    //     .rst_n         (rst_n),
-
-    //     .magnitude     (magnitude),
-
-    //     .init          (result_init),
-    //     .wr_en         (result_wr_en),
-    //     .bin_index     (mag_index),
-
-    //     .peak_bin_index(peak_bin_index)
-    // );
 
     wire _unused = &{ena, ui_in[7:3], 1'b0};
 
