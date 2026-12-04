@@ -42,27 +42,28 @@ module sample_buffer (
     // ------------------------------------------------------------------
     // Parameters/State Definitions
     // ------------------------------------------------------------------
-    localparam [2:0] RUN_FFT      = 3'd0;
-    localparam [2:0] CALC_EVEN_ODD = 3'd1;
-    localparam [2:0] CALC_TWIDDLE_TERM_1   = 3'd2;
-    localparam [2:0] CALC_TWIDDLE_TERM_2   = 3'd3;
-    localparam [2:0] EXPAND_BINS   = 3'd4;
-    localparam [2:0] IDLE   = 3'd5;
+    localparam [2:0] RUN_FFT      = 3'd0;           // Perform 4-point FFT
+    localparam [2:0] CALC_EVEN_ODD = 3'd1;          // Prepare intermediates for Y1 and Y3
+    localparam [2:0] CALC_TWIDDLE_TERM_1   = 3'd2;  // Store twiddle for term 1
+    localparam [2:0] CALC_TWIDDLE_TERM_2   = 3'd3;  // Store twiddle for term 2
+    localparam [2:0] EXPAND_BINS   = 3'd4;          // Generate Y0, ..., Y4
+    localparam [2:0] IDLE   = 3'd5;                 // Idle state
 
 
     // ------------------------------------------------------------------
     // Storage/Registers
     // ------------------------------------------------------------------
-    reg [2:0] state;
-
+    reg [2:0] state;                // Current FSM state
     (* fsm_encoding = "binary" *)
-    reg [3:0] fft_cycle; // Reg for splitting read/writes of butterfly results between 4 cycles
+    reg [3:0] fft_cycle;            // Current FFT sub-cycle, each FFT butterfly/stage takes 4 cycles
 
     reg signed [7:0] fft_bin_real, fft_bin_imag;
 
-    reg signed [8:0] even_part [1:0]; // Complex even part of x1 and x3
+    reg signed [8:0] even_part [1:0]; // Complex even part for Y1 and Y3
 
-    reg signed [15:0] fft_mem [0:3]; // Sample registers. Only 4 complex numbers needed for 4-point packed FFT
+    reg signed [15:0] fft_mem [0:3];  // Main memory for operations
+                                      // [15:8] = real, [7:0] = imaginary
+                                      // Reused for samples, FFT results, intermediate values, and magnitudes
 
     reg mem_wr_en;
     reg [1:0] mem_wr_addr;
@@ -73,8 +74,8 @@ module sample_buffer (
     // ------------------------------------------------------------------
     // Address Generation
     // ------------------------------------------------------------------
-    wire [1:0] bit_rev_wr_addr = {wr_addr[1], wr_addr[2]}; // Which index to write at, reversed
-    wire wr_imag_sel = wr_addr[0]; // Whether to write in real or imag
+    wire [1:0] bit_rev_wr_addr = {wr_addr[1], wr_addr[2]}; // Which complex word to write (in reverse-bit order)
+    wire       wr_imag_sel = wr_addr[0];                   // Whether to write the real or imag byte
 
     wire [1:0] bfly_addr_1 = {(~fft_cycle[3]) & fft_cycle[2], fft_cycle[3] & fft_cycle[2]};
     wire [1:0] bfly_addr_2 = {fft_cycle[3] | fft_cycle[2], (~fft_cycle[3]) | fft_cycle[2]};
@@ -82,21 +83,23 @@ module sample_buffer (
     wire [1:0]  fft_rd_addr  = fft_cycle[0] ? bfly_addr_2 : bfly_addr_1;
     wire [15:0] sample_rd_word = fft_mem[fft_rd_addr];
 
-    wire fft_write_en = (state == RUN_FFT) && fft_cycle[1];
-    wire [1:0] fft_wr_addr = (fft_cycle[1:0] == 2'b10) ? bfly_addr_1 : bfly_addr_2;
+    wire               fft_write_en = (state == RUN_FFT) && fft_cycle[1];
+    wire [1:0]         fft_wr_addr = (fft_cycle[1:0] == 2'b10) ? bfly_addr_1 : bfly_addr_2;
     wire signed [15:0] fft_wr_data = {out_real, out_imag};  
 
 
     // ------------------------------------------------------------------
     // Write Mux
     // ------------------------------------------------------------------
+    // Determines who is allowed to write to fft_mem
+    // Order is sample data -> FFT results -> twiddle intermediates -> magnitudes
     always @(*) begin
         mem_wr_en = 1'b0;
         mem_wr_addr = 2'd0;
         mem_wr_mask = 2'b00;
         mem_wr_data = 16'd0;
 
-        // Host sample write
+        // Write incoming samples
         if (wr_en) begin
             mem_wr_en = 1'b1;
             mem_wr_addr = bit_rev_wr_addr;
@@ -110,7 +113,7 @@ module sample_buffer (
             end
         end
 
-        // FFT butterfly writeback
+        // 4-point FFT butterfly writeback
         else if (fft_write_en) begin
             mem_wr_en = 1'b1;
             mem_wr_addr = fft_wr_addr;
@@ -170,25 +173,14 @@ module sample_buffer (
         end
     end
 
-    genvar k;
-    generate
-        for (k = 0; k < 4; k = k + 1) begin : g_word
-            wire hit = (mem_wr_addr == k);
-
-            // Higher byte of fft_mem
-            always @(posedge clk) begin
-                if (mem_wr_en && hit && mem_wr_mask[1])
-                    fft_mem[k][15:8] <= mem_wr_data[15:8];
-            end
-
-            // Lower byte of fft_mem
-            always @(posedge clk) begin
-                if (mem_wr_en && hit && mem_wr_mask[0])
-                    fft_mem[k][7:0] <= mem_wr_data[7:0];
-            end
+    always @(posedge clk) begin
+        if (mem_wr_en) begin
+            if (mem_wr_mask[0])
+                fft_mem[mem_wr_addr][7:0] <= mem_wr_data[7:0];
+            if (mem_wr_mask[1])
+                fft_mem[mem_wr_addr][15:8] <= mem_wr_data[15:8];
         end
-    endgenerate
-    
+    end
 
     // ------------------------------------------------------------------
     // Read Mux
