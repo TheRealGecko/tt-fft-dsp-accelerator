@@ -146,6 +146,7 @@ Rather than having separate storage for
 We reuse the same ``fft_mem`` since the above data are needed during different steps of the process.
 
 ``fft_mem`` during each phase:
+
 **Loading samples**
 | Memory | [15:8] real | [7:0] imag |
 |---|---|---|
