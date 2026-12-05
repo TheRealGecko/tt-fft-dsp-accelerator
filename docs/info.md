@@ -63,8 +63,8 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
     - `start`: start FFT process
 
 - **Sample Buffer**
-  - Stores sample data, 4-point FFT values, expanded 8-point values, and final magnitudes
-  - Selects butterfly operands and expands the 4-point FFT into an 8-point real FFT
+  - Stores sample data, 4-point FFT values, 8-point FFT intermediates, and final magnitudes. 
+  - Also generates expanded 8-point FFT bins.
   - **Inputs:**
     - `wr_en`: sample write enable
     - `data[7:0]`: input sample
@@ -73,12 +73,12 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
     - `start_fft`: begins FFT
     - `mag_index[2:0]`: selects FFT bin
     - `mag_store_en`: stores magnitude
-    - `mag_store_data[7:0]`: magnitude result
+    - `magnitude[7:0]`: magnitude result
     - `mag_rd_addr[2:0]`: magnitude read address
   - **Outputs:**
     - `in_1_real`, `in_1_imag`: first butterfly operand
     - `in_2_real`, `in_2_imag`: second butterfly operand
-    - `sub_r`, `sub_i`: butterfly add/subtract controls
+    - `butterfly_phase`, `twiddle_swap`: butterfly add/subtract controls
     - `buff_real`, `buff_imag`: complex bin sent to magnitude block
     - `expand_ready`: reconstruction ready
     - `butterfly_done`: 4-point FFT finished
@@ -89,7 +89,8 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
   - **Inputs:**
     - `in_1_real`, `in_1_imag`: first complex operand
     - `in_2_real`, `in_2_imag`: second complex operand
-    - `sub_r`, `sub_i`: select addition/subtraction
+    - `butterfly_phase`: controls which butterfly output phase is being generated
+    - ``twiddle_swap``: controls whether the real and imaginary parts of the second operand are swapped
   - **Outputs:**
     - `out_real`, `out_imag`: butterfly result
 
@@ -119,6 +120,9 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
 ### Overview of Full Process
 1. **Load input samples**
     - Raspberry Pi signals that data being sent is sample data
+    - Inputs restricted to range [-0.5, 0.46875] to provide headroom for value growth through the 8-point FFT and prevent overflow in the 8-bit datapath.
+      - Most negative value Q3.5 can represent is -4 -> 8x = -4 -> x = -0.5
+      - Most positive value Q3.5 can represent is 3.96875 -> 8x = 3.96875 -> x = 0.49609375. Largest representable value below this is 0.46875
     - Parallel Bus gives Sample Buffer the sample to write and the number of the sample
     - Sample Buffer stores the 8 real samples as 4 complex values. Let ``xi`` be a real sample, where ``i`` is a number from 0 to 7:
         - ``y0 = x0 + jx1``
@@ -136,24 +140,24 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
 4. **Expand 4-point FFT to 8-point**
     - Sample Buffer uses the "even" and "odd" components of the 4-point FFT results to determine the 8-point FFT (see https://www.ti.com/lit/an/spra291/spra291.pdf page 56 for more info)
 5. **Calculate and store magnitudes**
-    - Sample Buffer uses ``expand_ready`` to tell the control FSM that the final 8-point FFT is finished
+    - Sample Buffer asserts ``expand_ready`` when reconstructed FFT bins are ready to be selected for magnitude calculation
     - ``mag_index`` selects the complex result to calculate the magnitude of. Only the magnitudes of the first 5 results are calculated because a real-input FFT has conjugate symmetry, therefore the remaining 3 magnitudes are redundant
     - Magnitude Block calculates an approximation of the magnitudes of the results given to it
     -  The five magnitudes are stored in Sample Buffer
 6. **Signal that processing is complete**
     - After the final magnitude is calculated, Control FSM asserts ``flag``
     - Parallel bus clears ``busy`` and asserts ``done``
-8. **Read results**
+7. **Read results**
     - Raspberry Pi asserts `rd_strobe`
     - Sample buffer sends each of the magnitudes to the Parallel Bus
     - The magnitude appears on `data_out`
-9. **Cleanup**
+8. **Cleanup**
     - Raspberry Pi sends `CMD_CLEAR` -> parallel Bus resets signals
 
 
 Other implementation notes:
 - For the FFT, ``sqrt(2)/2`` is approximated as ``23/32``.
-- In Magnitude Block, the magnitude is approximated as ``max(|Re|,|Im|) + (1/4)min(|Re|,|Im|) + (1/8)min(|Re|,|Im|) ~= max(|Re|,|Im|) + (3/8)min(|Re|,|Im|)``
+- In Magnitude Block, the magnitude is approximated as ``max(|Re|,|Im|) + (1/4)min(|Re|,|Im|) + (1/8)min(|Re|,|Im|)``
 
 
 ## How to test
