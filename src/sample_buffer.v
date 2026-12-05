@@ -181,17 +181,21 @@ module sample_buffer (
         end
     end
 
-    always @(posedge clk) begin
-        s1_mem_wr_en <= s0_mem_wr_en;
-        s1_mem_wr_addr <= s0_mem_wr_addr;
-        s1_mem_wr_mask <= s0_mem_wr_mask;
-        s1_mem_wr_data <= s0_mem_wr_data;
+    always @(posedge clk or negedge rst_n) begin
+        if(!rst_n)
+            s1_mem_wr_en <= 1'b0;
+        else begin
+            s1_mem_wr_en <= s0_mem_wr_en;
+            s1_mem_wr_addr <= s0_mem_wr_addr;
+            s1_mem_wr_mask <= s0_mem_wr_mask;
+            s1_mem_wr_data <= s0_mem_wr_data;
 
-        if (s1_mem_wr_en) begin
-            if (s1_mem_wr_mask[0])
-                fft_mem[s1_mem_wr_addr][7:0] <= s1_mem_wr_data[7:0];
-            if (s1_mem_wr_mask[1])
-                fft_mem[s1_mem_wr_addr][15:8] <= s1_mem_wr_data[15:8];
+            if (s1_mem_wr_en) begin
+                if (s1_mem_wr_mask[0])
+                    fft_mem[s1_mem_wr_addr][7:0] <= s1_mem_wr_data[7:0];
+                if (s1_mem_wr_mask[1])
+                    fft_mem[s1_mem_wr_addr][15:8] <= s1_mem_wr_data[15:8];
+            end
         end
     end
 
@@ -274,7 +278,6 @@ module sample_buffer (
         begin
             state <= IDLE;
             fft_cycle <= 4'd0;
-            s1_mem_wr_en <= 0;
         end 
         else
         begin
