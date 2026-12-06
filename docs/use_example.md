@@ -27,7 +27,7 @@ This is often used to monitor the behaviour of machines/structures and see how t
 
 In Q3.5 format, these values are:
 
-| Time (s) | X | Y | Z |
+| Time (ms) | X | Y | Z |
 |---|---:|---:|---:|
 | 0 | 0 | 1 | 3 |
 | 1 | 3 | 2 | 2 |
