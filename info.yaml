@@ -23,7 +23,6 @@ project:
     - "sample_buffer.v"
     - "butterfly_unit.v"
     - "mag_block.v"
-    - "result_reg.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
@@ -43,10 +42,10 @@ pinout:
   uo[1]: "done"
   uo[2]: "overflow"
   uo[3]: ""
-  uo[4]: "peak_bin[0]"
-  uo[5]: "peak_bin[1]"
-  uo[6]: "peak_bin[2]"
-  uo[7]: "peak_bin[3]"
+  uo[4]: ""
+  uo[5]: ""
+  uo[6]: ""
+  uo[7]: ""
 
   # Bidirectional pins
   uio[0]: "data[0]"
