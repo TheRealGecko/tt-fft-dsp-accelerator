@@ -32,22 +32,20 @@
 ## Task Assignment
 - Eva:
   - Parallel bus interface
-  - Configure RP
-  - Result registers
+  - Magnitude block
   - Control FSM 
 - Fatma:
-  - Magnitude block
+  - Configure RP
   - Sample buffer
   - Butterfly unit
-  - Twiddle ROM
 
 ## Schedule
 | Date | Task |
 |----------|--------|
 | Oct 1-4 | <ul><li>Start sample buffer & parallel bus interface</li></ul> |
-| Oct 5-11 | <ul><li>Finish sample buffer</li><li>Continue parallel bus</li><li>Start twiddle ROM</li></ul> |
-| Oct 12-18 | <ul><li>Finish twiddle ROM & parallel bus</li><li>Start butterfly unit, result registers</li></ul> |
-| Oct 31-Nov 5 | <ul><li>Finish butterfly unit & result registers</li><li>Start magnitude block</li></ul> |
+| Oct 5-11 | <ul><li>Finish sample buffer</li><li>Continue parallel bus</li></ul> |
+| Oct 12-18 | <ul><li>Parallel bus</li><li>Start butterfly unit</li></ul> |
+| Oct 31-Nov 5 | <ul><li>Finish butterfly unit</li><li>Start magnitude block</li></ul> |
 | Nov 6-12 | <ul><li>Finish magnitude</li><li>Start and finish control FSM</li><li>Integrate all modules</li></ul> |
 | Nov 13-23 | <ul><li>Configure RP</li><li>Debug integration, arithmetic & sequencing</li></ul> |
 | Nov 24-27 | <ul><li>Verify output values & commands</li><li>Debug for edge cases (overflow, negative inputs, etc)</li></ul> |

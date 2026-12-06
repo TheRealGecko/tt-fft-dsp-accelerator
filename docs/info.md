@@ -154,10 +154,15 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
 8. **Cleanup**
     - Raspberry Pi sends `CMD_CLEAR` -> parallel Bus resets signals
 
-
 Other implementation notes:
 - For the FFT, ``sqrt(2)/2`` is approximated as ``23/32``.
 - In Magnitude Block, the magnitude is approximated as ``max(|Re|,|Im|) + (1/4)min(|Re|,|Im|) + (1/8)min(|Re|,|Im|)``
+
+### Additional Documentation
+
+- [Accelerometer Use Example](./use_example.md)
+- [Butterfly Unit Documentation](./module_docs/butterfly_unit.md)
+- [Sample Buffer Documentation](./module_docs/sample_buffer.md)
 
 
 ## How to test
