@@ -168,7 +168,7 @@ To perform system-level tests, run the following commands
 
 ```bash
 cd test
-make
+make SIM=verilator
 ```
 
 #### Sample waveforms for each system-level test
