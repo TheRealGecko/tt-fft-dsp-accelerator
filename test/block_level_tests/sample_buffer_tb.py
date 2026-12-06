@@ -32,7 +32,7 @@ async def init_input_wires(dut):
 
     dut.mag_index.value = 0
     dut.mag_store_en.value = 0
-    dut.mag_store_data.value = 0
+    dut.magnitude.value = 0
     dut.mag_rd_addr.value = 0
 
     dut.out_real.value = 0
@@ -72,7 +72,7 @@ async def start_fft(dut):
 
 def butterfly_model(a, b, sub):
     result =  a - b if sub else a + b
-    return result // 2
+    return result
 
 
 async def drive_butterfly(dut):
@@ -81,8 +81,14 @@ async def drive_butterfly(dut):
     b_r = dut.in_2_real.value.signed_integer
     b_i = dut.in_2_imag.value.signed_integer
 
-    sub_r = int(dut.sub_r.value)
-    sub_i = int(dut.sub_i.value)
+    butterfly_phase = int(dut.butterfly_phase.value)
+    twiddle_swap = int(dut.twiddle_swap.value)
+
+    sub_r = int(not butterfly_phase)
+    sub_i = sub_r ^ twiddle_swap
+
+    if twiddle_swap:
+        b_r, b_i = b_i, b_r
 
     dut.out_real.value = butterfly_model(a_r, b_r, sub_r)
     dut.out_imag.value = butterfly_model(a_i, b_i, sub_i)
@@ -192,8 +198,14 @@ async def test_fft_writeback(dut):
         b_r = dut.in_2_real.value.signed_integer
         b_i = dut.in_2_imag.value.signed_integer
 
-        sub_r = int(dut.sub_r.value)
-        sub_i = int(dut.sub_i.value)
+        butterfly_phase = int(dut.butterfly_phase.value)
+        twiddle_swap = int(dut.twiddle_swap.value)
+
+        sub_r = int(not butterfly_phase)
+        sub_i = sub_r ^ twiddle_swap
+
+        if twiddle_swap:
+            b_r, b_i = b_i, b_r
 
         expected_r = butterfly_model(a_r, b_r, sub_r)
         expected_i = butterfly_model(a_i, b_i, sub_i)
@@ -208,7 +220,7 @@ async def test_fft_writeback(dut):
         # Check on the cycle where it should be written
         write_addr = WRITE_ADDR.get(i)
         if write_addr is not None:
-            word = int(dut.samples[write_addr].value) & 0xFFFF
+            word = int(dut.fft_mem[write_addr].value) & 0xFFFF
             real_part = signed_conv((word >> 8) & 0xFF)
             imag_part = signed_conv(word & 0xFF)
             assert real_part == expected_r
@@ -251,7 +263,7 @@ async def test_magnitude_storage(dut):
 
     for i, value in enumerate(test_mags):
         dut.mag_index.value = i
-        dut.mag_store_data.value = value
+        dut.magnitude.value = value
         dut.mag_store_en.value = 1
 
         await RisingEdge(dut.clk)

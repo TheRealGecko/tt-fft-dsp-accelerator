@@ -27,7 +27,7 @@ def sample(dut):
         "flag": int(dut.flag.value),
         "start_fft": int(dut.start_fft.value),
         "mag_index": int(dut.mag_index.value),
-        "result_wr_en": int(dut.result_wr_en.value),
+        "mag_store_en": int(dut.mag_store_en.value),
         "state": int(dut.state.value),
     }
 
@@ -45,7 +45,7 @@ async def check_idle(dut, cycles=3, msg="", settle=0):
 
         assert s["flag"] == 0, f"{msg}flag high in IDLE: {s}"
         assert s["start_fft"] == 0, f"{msg}start_fft high in IDLE: {s}"
-        assert s["result_wr_en"] == 0, f"{msg}result_wr_en high in IDLE: {s}"
+        assert s["mag_store_en"] == 0, f"{msg}mag_store_en high in IDLE: {s}"
         assert s["state"] == 0, f"{msg}state not IDLE: {s}"
 
         allowed = (0, 4) if n < settle else (0,)
@@ -105,7 +105,7 @@ async def run_transaction(dut, spurious_start=()):
 def check_trace(trace):
     """Check a full transaction."""
 
-    mag_cycles = [t for t in trace if t["result_wr_en"] == 1]
+    mag_cycles = [t for t in trace if t["mag_store_en"] == 1]
 
     assert len(mag_cycles) == N_BINS, \
         f"expected {N_BINS} magnitude writes, got {len(mag_cycles)}"
@@ -141,7 +141,7 @@ async def test_idle_stays_idle(dut):
 
         s = sample(dut)
 
-        assert s["result_wr_en"] == 0, f"wr_en in IDLE: {s}"
+        assert s["mag_store_en"] == 0, f"wr_en in IDLE: {s}"
         assert s["start_fft"] == 0 and s["flag"] == 0
 
 
@@ -166,7 +166,7 @@ async def test_mag_sweep(dut):
 
     check_trace(trace)
 
-    mag_cycles = [t for t in trace if t["result_wr_en"] == 1]
+    mag_cycles = [t for t in trace if t["mag_store_en"] == 1]
 
     assert len(mag_cycles) == N_BINS, \
         f"expected 5 magnitude writes, got {len(mag_cycles)}"
@@ -212,7 +212,7 @@ async def test_flag_and_strobes(dut):
 
     assert sum(t["flag"] for t in trace) == 1
     assert sum(t["start_fft"] for t in trace) == 1
-    assert sum(t["result_wr_en"] for t in trace) == N_BINS
+    assert sum(t["mag_store_en"] for t in trace) == N_BINS
 
     assert trace[-1]["flag"] == 1
 
@@ -247,7 +247,7 @@ async def test_reset_mid_run(dut):
     assert s["mag_index"] == 0, f"mag_index not cleared: {s}"
     assert s["flag"] == 0
     assert s["start_fft"] == 0
-    assert s["result_wr_en"] == 0
+    assert s["mag_store_en"] == 0
 
     await FallingEdge(dut.clk)
 
