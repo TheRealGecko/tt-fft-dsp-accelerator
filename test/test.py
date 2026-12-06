@@ -91,7 +91,7 @@ async def run_fft(dut, samples):
 
     # Get magnitudes
     magnitudes = []
-    for _ in range(5):
+    for _ in range(8):
         magnitudes.append(await pi_read_byte(dut))
 
     return magnitudes
@@ -223,6 +223,24 @@ def calculate_8_point_fft(samples):
         [
             wrap8(y0r - y0i),
             0
+        ],
+
+        # X3
+        [
+            wrap8(er1 - interm1),
+            wrap8(-ei1 + interm2)
+        ],
+
+        # X2
+        [
+            wrap8(y2r),
+            wrap8(-y2i)
+        ],
+
+        # X1
+        [
+            wrap8(er1 + interm1),
+            wrap8(ei1 + interm2)
         ]
     ]
 
@@ -230,9 +248,9 @@ def calculate_8_point_fft(samples):
 
 
 def calculate_mags(inputs):
-    magnitudes = [0] * 5
+    magnitudes = [0] * 8
 
-    for i in range(5):
+    for i in range(8):
         real = inputs[i][0]
         imag = inputs[i][1]
 
