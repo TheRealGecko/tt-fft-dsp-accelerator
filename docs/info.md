@@ -114,7 +114,7 @@ The magnitude of each frequency bin is then approximated and stored. Once proces
   - **Outputs:**
     - `start_fft`: starts FFT
     - `mag_index[2:0]`: selects current FFT bin
-    - `result_wr_en`: stores current magnitude
+    - `mag_store_en`: stores current magnitude
     - `flag`: processing complete
 
 ### Overview of Full Process
@@ -308,8 +308,8 @@ RTL tests for each block can be found under:
 **Butterfly Unit**
 - `test_add_add`: test real add, imaginary add
 - `test_sub_sub`: test real subtract, imaginary subtract
-- `test_add_sub`: test real add, imaginary subtract
-- `test_sub_add`: test real subtract, imaginary add
+- `test_add_sub`: test real add, imaginary subtract with swapped second operand
+- `test_sub_add`: test real subtract, imaginary add with swapped second operand
 
 **Magnitude Block**
 - `test_mag_inputs_zero`: test zero input
