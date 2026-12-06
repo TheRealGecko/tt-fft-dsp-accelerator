@@ -32,14 +32,12 @@
 ## Task Assignment
 - Eva:
   - Parallel bus interface
-  - Configure RP
-  - Result registers
+  - Magnitude block
   - Control FSM 
 - Fatma:
-  - Magnitude block
+  - Configure RP
   - Sample buffer
   - Butterfly unit
-  - Twiddle ROM
 
 ## Schedule
 | Date | Task |
