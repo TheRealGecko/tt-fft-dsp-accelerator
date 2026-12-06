@@ -25,7 +25,13 @@
     waves: Some((
         source: File("C:\\Users\\fahum\\Documents\\School\\2B\\ECE298\\tt-fft-dsp-accelerator\\test\\waveforms\\end_to_end_waveforms\\test_all_neg_samples.fst"),
         format: Vcd,
-        active_scope: None,
+        active_scope: Some(WaveScope((
+            strs: [
+                "tb",
+                "user_project",
+            ],
+            id: Wellen((3)),
+        ))),
         items_tree: (
             items: [
                 (
@@ -83,7 +89,7 @@
                     selected: false,
                 ),
                 (
-                    item_ref: (12),
+                    item_ref: (15),
                     level: 0,
                     unfolded: true,
                     selected: false,
@@ -97,7 +103,7 @@
             ],
         ),
         displayed_items: {
-            (3): Variable((
+            (6): Variable((
                 variable_ref: (
                     path: (
                         strs: [
@@ -107,13 +113,13 @@
                         ],
                         id: Wellen((4)),
                     ),
-                    name: "wr_strobe",
-                    id: Wellen((51)),
+                    name: "busy",
+                    id: Wellen((54)),
                     index: None,
                 ),
                 color: None,
                 background_color: None,
-                display_name: "wr_strobe",
+                display_name: "busy",
                 display_name_type: Unique,
                 manual_name: None,
                 format: None,
@@ -122,73 +128,23 @@
                 analog: None,
                 unfolded_fields: [],
             )),
-            (12): Variable((
+            (11): Variable((
                 variable_ref: (
                     path: (
                         strs: [
                             "tb",
                             "user_project",
-                            "u_control",
+                            "u_mag_block",
                         ],
-                        id: Wellen((6)),
+                        id: Wellen((7)),
                     ),
-                    name: "result_wr_en",
-                    id: Wellen((92)),
+                    name: "magnitude",
+                    id: Wellen((112)),
                     index: None,
                 ),
                 color: None,
                 background_color: None,
-                display_name: "result_wr_en",
-                display_name_type: Unique,
-                manual_name: None,
-                format: None,
-                field_formats: [],
-                height_scaling_factor: None,
-                analog: None,
-                unfolded_fields: [],
-            )),
-            (13): Variable((
-                variable_ref: (
-                    path: (
-                        strs: [
-                            "tb",
-                            "user_project",
-                            "u_bus_interface",
-                        ],
-                        id: Wellen((4)),
-                    ),
-                    name: "data_in",
-                    id: Wellen((49)),
-                    index: None,
-                ),
-                color: None,
-                background_color: None,
-                display_name: "data_in [7:0]",
-                display_name_type: Unique,
-                manual_name: None,
-                format: None,
-                field_formats: [],
-                height_scaling_factor: None,
-                analog: None,
-                unfolded_fields: [],
-            )),
-            (4): Variable((
-                variable_ref: (
-                    path: (
-                        strs: [
-                            "tb",
-                            "user_project",
-                            "u_bus_interface",
-                        ],
-                        id: Wellen((4)),
-                    ),
-                    name: "rd_strobe",
-                    id: Wellen((53)),
-                    index: None,
-                ),
-                color: None,
-                background_color: None,
-                display_name: "rd_strobe",
+                display_name: "magnitude [7:0]",
                 display_name_type: Unique,
                 manual_name: None,
                 format: None,
@@ -222,7 +178,7 @@
                 analog: None,
                 unfolded_fields: [],
             )),
-            (6): Variable((
+            (3): Variable((
                 variable_ref: (
                     path: (
                         strs: [
@@ -232,13 +188,36 @@
                         ],
                         id: Wellen((4)),
                     ),
-                    name: "busy",
-                    id: Wellen((54)),
+                    name: "wr_strobe",
+                    id: Wellen((51)),
                     index: None,
                 ),
                 color: None,
                 background_color: None,
-                display_name: "busy",
+                display_name: "wr_strobe",
+                display_name_type: Unique,
+                manual_name: None,
+                format: None,
+                field_formats: [],
+                height_scaling_factor: None,
+                analog: None,
+                unfolded_fields: [],
+            )),
+            (1): Variable((
+                variable_ref: (
+                    path: (
+                        strs: [
+                            "tb",
+                        ],
+                        id: Wellen((2)),
+                    ),
+                    name: "clk",
+                    id: Wellen((1)),
+                    index: None,
+                ),
+                color: None,
+                background_color: None,
+                display_name: "clk",
                 display_name_type: Unique,
                 manual_name: None,
                 format: None,
@@ -258,12 +237,62 @@
                         id: Wellen((6)),
                     ),
                     name: "mag_index",
-                    id: Wellen((91)),
+                    id: Wellen((96)),
                     index: None,
                 ),
                 color: None,
                 background_color: None,
                 display_name: "mag_index [2:0]",
+                display_name_type: Unique,
+                manual_name: None,
+                format: None,
+                field_formats: [],
+                height_scaling_factor: None,
+                analog: None,
+                unfolded_fields: [],
+            )),
+            (13): Variable((
+                variable_ref: (
+                    path: (
+                        strs: [
+                            "tb",
+                            "user_project",
+                            "u_bus_interface",
+                        ],
+                        id: Wellen((4)),
+                    ),
+                    name: "data_in",
+                    id: Wellen((49)),
+                    index: None,
+                ),
+                color: None,
+                background_color: None,
+                display_name: "data_in [7:0]",
+                display_name_type: Unique,
+                manual_name: None,
+                format: None,
+                field_formats: [],
+                height_scaling_factor: None,
+                analog: None,
+                unfolded_fields: [],
+            )),
+            (9): Variable((
+                variable_ref: (
+                    path: (
+                        strs: [
+                            "tb",
+                            "user_project",
+                            "u_sample_buffer",
+                        ],
+                        id: Wellen((8)),
+                    ),
+                    name: "start_fft",
+                    id: Wellen((136)),
+                    index: None,
+                ),
+                color: None,
+                background_color: None,
+                display_name: "start_fft",
                 display_name_type: Unique,
                 manual_name: None,
                 format: None,
@@ -297,21 +326,23 @@
                 analog: None,
                 unfolded_fields: [],
             )),
-            (1): Variable((
+            (4): Variable((
                 variable_ref: (
                     path: (
                         strs: [
                             "tb",
+                            "user_project",
+                            "u_bus_interface",
                         ],
-                        id: Wellen((2)),
+                        id: Wellen((4)),
                     ),
-                    name: "clk",
-                    id: Wellen((1)),
+                    name: "rd_strobe",
+                    id: Wellen((53)),
                     index: None,
                 ),
                 color: None,
                 background_color: None,
-                display_name: "clk",
+                display_name: "rd_strobe",
                 display_name_type: Unique,
                 manual_name: None,
                 format: None,
@@ -320,48 +351,22 @@
                 analog: None,
                 unfolded_fields: [],
             )),
-            (9): Variable((
+            (15): Variable((
                 variable_ref: (
                     path: (
                         strs: [
                             "tb",
                             "user_project",
-                            "u_sample_buffer",
                         ],
-                        id: Wellen((8)),
+                        id: Wellen((3)),
                     ),
-                    name: "start_fft",
-                    id: Wellen((128)),
+                    name: "mag_store_en",
+                    id: Wellen((35)),
                     index: None,
                 ),
                 color: None,
                 background_color: None,
-                display_name: "start_fft",
-                display_name_type: Unique,
-                manual_name: None,
-                format: None,
-                field_formats: [],
-                height_scaling_factor: None,
-                analog: None,
-                unfolded_fields: [],
-            )),
-            (11): Variable((
-                variable_ref: (
-                    path: (
-                        strs: [
-                            "tb",
-                            "user_project",
-                            "u_mag_block",
-                        ],
-                        id: Wellen((7)),
-                    ),
-                    name: "magnitude",
-                    id: Wellen((107)),
-                    index: None,
-                ),
-                color: None,
-                background_color: None,
-                display_name: "magnitude [7:0]",
+                display_name: "mag_store_en",
                 display_name_type: Unique,
                 manual_name: None,
                 format: None,
@@ -371,11 +376,11 @@
                 unfolded_fields: [],
             )),
         },
-        display_item_ref_counter: 14,
+        display_item_ref_counter: 15,
         viewports: [
             (
-                curr_left: (-0.004502593239189293),
-                curr_right: (0.66581740308979),
+                curr_left: (-0.06501081393895655),
+                curr_right: (1.0812124205078908),
                 target_left: (0.0),
                 target_right: (1.0),
                 move_start_left: (0.0),
@@ -384,7 +389,9 @@
                 move_strategy: Instant,
             ),
         ],
-        cursor: None,
+        cursor: Some((-1, [
+            441681977,
+        ])),
         markers: {},
         selected_annotation: None,
         annotations: [],
@@ -431,13 +438,13 @@
         "cb_bits": 8,
         "cr_bits": 8,
     },
-    wanted_timeunit: PicoSeconds,
+    wanted_timeunit: MilliSeconds,
     time_string_format: None,
     show_url_entry: false,
     variable_name_filter_focused: false,
     variable_filter: (
         name_filter_type: Contain,
-        name_filter_str: "",
+        name_filter_str: "mag_",
         name_filter_case_insensitive: true,
         include_inputs: true,
         include_outputs: true,
@@ -445,7 +452,7 @@
         include_others: true,
         group_by_direction: false,
     ),
-    sidepanel_width: Some(300.0),
+    sidepanel_width: Some(112.96875),
     ui_zoom_factor: None,
     animation_enabled: None,
     trace_style: None,

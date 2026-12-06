@@ -174,84 +174,35 @@ make
 #### Sample waveforms for each system-level test
 
 **`test_all_samples_0`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_all_samples_0/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_all_samples_0/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_all_samples_0/full.png">
 
 **`test_all_pos_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_all_pos_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_all_pos_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_all_pos_samples/full.png">
 
 **`test_all_neg_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_all_neg_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_all_neg_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_all_neg_samples/full.png">
 
 **`test_mixed_pos_neg_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_mixed_pos_neg_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_mixed_pos_neg_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_mixed_pos_neg_samples/full.png">
 
 **`test_max_pos_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_max_pos_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_max_pos_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_max_pos_samples/full.png">
 
 **`test_min_neg_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_min_neg_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_min_neg_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_min_neg_samples/full.png">
 
 **`test_impulse_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_impulse_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_impulse_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_impulse_samples/full.png">
 
 **`test_sinusoid_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_sinusoid_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_sinusoid_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_sinusoid_samples/full.png">
 
 **`test_constant_samples`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_constant_samples/load_samples.png"></td>
-<td><img src="./imgs/waveforms/test_constant_samples/fft_and_wb_mag.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_constant_samples/full.png">
 
 **`test_back_to_back_fft`**
-<table>
-<tr>
-<td><img src="./imgs/waveforms/test_back_to_back_fft/fft1.png"></td>
-<td><img src="./imgs/waveforms/test_back_to_back_fft/fft2.png"></td>
-</tr>
-</table>
+<img src="./imgs/waveforms/test_back_to_back_fft/full.png">
+
 
 **List of tests**
 - ``test_all_samples_0``: verifies an all-zero input produces zero magnitudes
