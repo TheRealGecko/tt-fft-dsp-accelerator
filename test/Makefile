@@ -2,7 +2,7 @@
 # See https://docs.cocotb.org/en/stable/quickstart.html for more info
 
 # defaults
-SIM ?= icarus
+SIM ?= verilator
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
@@ -12,7 +12,6 @@ PROJECT_SOURCES += control.v
 PROJECT_SOURCES += sample_buffer.v
 PROJECT_SOURCES += butterfly_unit.v
 PROJECT_SOURCES += mag_block.v
-PROJECT_SOURCES += result_reg.v
 
 ifneq ($(GATES),yes)
 
