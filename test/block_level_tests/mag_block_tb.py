@@ -23,6 +23,7 @@ async def test_mag_calc(dut, vals):
     expected_mag = mx + (mn >> 2) + (mn >> 3)
 
     rtl_mag = int(dut.magnitude.value)
+    await Timer(1, unit="ns")
     assert rtl_mag == expected_mag
 
 
