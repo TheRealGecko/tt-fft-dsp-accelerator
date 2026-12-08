@@ -54,9 +54,10 @@ async def setup(dut):
     return Monitor(dut)
 
 
-async def pi_write(dut, is_cmd, val, strobe_clks=4, settle=8, val_after=None):
+async def pi_write(dut, is_cmd, val, strobe_clks=4, settle=8, val_after=None, hold_after=0):
     """Pi write: data/select stable before the strobe, held while it is high.
-    val_after: if given, data_in changes to this at the moment the strobe drops."""
+    val_after: if given, data_in changes to this `hold_after` clocks after the
+    strobe drops (hold_after=0 -> changes at the moment the strobe drops)."""
     dut.cmd_sel.value = int(is_cmd)
     dut.data_in.value = val
     await cycles(dut, 2)
@@ -64,7 +65,9 @@ async def pi_write(dut, is_cmd, val, strobe_clks=4, settle=8, val_after=None):
     await cycles(dut, strobe_clks)
     dut.wr_strobe.value = 0
     if val_after is not None:
+        await cycles(dut, hold_after)
         dut.data_in.value = val_after
+        settle = max(settle - hold_after, 0)
     await cycles(dut, settle)
 
 
@@ -214,12 +217,23 @@ async def test_minimum_strobe_widths(dut):
 
 
 @cocotb.test()
-async def test_data_may_change_when_strobe_drops(dut):
-    """With a 2-clock strobe, data_in changing as the strobe falls must not
-    corrupt the captured value (the documented hold requirement)."""
+async def test_data_hold_requirement(dut):
     mon = await setup(dut)
-    await pi_write(dut, 0, 0xA5, strobe_clks=2, val_after=0x5A)
-    assert mon.writes == [(0, 0xA5)], mon.writes
+    expected = []
+    for strobe_clks, hold_after in [(1, 2), (2, 1), (3, 0), (4, 0), (2, 3)]:
+        addr = len(expected)
+        await pi_write(dut, 0, 0xA5, strobe_clks=strobe_clks,
+                       val_after=0x5A, hold_after=hold_after)
+        expected.append((addr, 0xA5))
+        assert mon.writes == expected, \
+            f"strobe={strobe_clks} hold_after={hold_after}: {mon.writes}"
+
+
+@cocotb.test()
+async def test_data_changing_too_early_is_captured_wrong(dut):
+    mon = await setup(dut)
+    await pi_write(dut, 0, 0xA5, strobe_clks=2, val_after=0x5A, hold_after=0)
+    assert mon.writes == [(0, 0x5A)], mon.writes
 
 
 @cocotb.test()
