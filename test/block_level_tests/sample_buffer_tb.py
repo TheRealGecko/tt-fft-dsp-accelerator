@@ -270,7 +270,9 @@ async def test_magnitude_storage(dut):
 
         dut.mag_store_en.value = 0
 
-    for i, expected in enumerate(test_mags):
+    expected_mags = [10, 20, 30, 40, 50, 40, 30, 20]
+
+    for i, expected in enumerate(expected_mags):
         dut.mag_rd_addr.value = i
         await Timer(1, unit="ns")
 
@@ -291,7 +293,7 @@ async def test_two_consecutive_workflows(dut):
 
     await run_fft(dut)
 
-    for i in range(0, 5):
+    for i in range(0, 8):
         dut.mag_index.value = i
         await Timer(2, units="ns")
         await RisingEdge(dut.clk)
