@@ -34,10 +34,12 @@
   - Parallel bus interface
   - Magnitude block
   - Control FSM 
+  - Timing/utilization optimization
 - Fatma:
   - Configure RP
   - Sample buffer
   - Butterfly unit
+  - Testing/documentation
 
 ## Schedule
 | Date | Task |
